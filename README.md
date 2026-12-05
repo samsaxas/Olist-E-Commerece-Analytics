@@ -71,19 +71,55 @@ Items, payments and reviews never join directly to each other, so sales and paym
 
 ## Dashboard pages
 
-| # | Page | Question answered | Dashboard |
+| # | Page | Question answered |
 |---|---|---|
-| 1 | Company & Business Overview | Who is Olist, what data is used, and which questions are investigated? | ![alt text](image.png) |
-| 2 | Executive Performance | How is the marketplace performing overall? | ![alt text](image-1.png) |
-| 3 | Sales & Revenue | What drives sales: seasonality, growth, payment methods, regions? | ![alt text](image-2.png) |
-| 4 | Products & Categories | Which categories and products contribute most? | ![alt text](image-3.png) |
-| 5 | Customers | Who are the customers, and how and when do they buy? | ![alt text](image-4.png) |
-| 6 | Sellers | How concentrated is seller activity? | ![alt text](image-5.png) | ![alt text](image-6.png) |
-| 7 | Delivery & Logistics | How efficiently are orders delivered, and where are they late? | ![alt text](image-7.png) |
+| 1 | Company & Business Overview | Who is Olist, what data is used, and which questions are investigated? |
+| 2 | Executive Performance | How is the marketplace performing overall? | 
+| 3 | Sales & Revenue | What drives sales: seasonality, growth, payment methods, regions? |
+| 4 | Products & Categories | Which categories and products contribute most? |
+| 5 | Customers | Who are the customers, and how and when do they buy? |
+| 6 | Sellers | How concentrated is seller activity? |
+| 7 | Delivery & Logistics | How efficiently are orders delivered, and where are they late? |
 | 8 | Customer Satisfaction | How is delivery performance associated with review scores? |
 | 9 | Insights & Recommendations | What should the business do or investigate next? |
 
 **Features:** page navigation, a "clear all slicers" button, page-specific slicers (year, region, category, order status, payment method, seller state), drill-down from region to state, and 99 DAX measures organised in display folders.
+
+1.
+
+![alt text](image.png) 
+
+2.
+
+![alt text](image-1.png)
+
+3.
+
+![alt text](image-2.png)
+
+4.
+
+![alt text](image-3.png)
+
+5
+
+![alt text](image-4.png)
+
+6.
+
+![alt text](image-5.png)
+
+7.
+
+![alt text](image-6.png)
+
+8.
+
+![alt text](image-7.png)
+
+9.
+
+![alt text](image-7.png)
 
 ---
 
