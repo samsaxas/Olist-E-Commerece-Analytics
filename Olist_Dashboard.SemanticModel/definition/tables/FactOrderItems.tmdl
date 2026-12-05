@@ -1,0 +1,138 @@
+table FactOrderItems
+	lineageTag: 6b0a4eab-57ca-50a0-884b-ee7770026d85
+
+	column 'order_id'
+		dataType: string
+		isHidden
+		lineageTag: 1f85ba84-ff7f-5f03-a10c-87cd8e8a3bcd
+		summarizeBy: none
+		sourceColumn: order_id
+
+		annotation SummarizationSetBy = User
+
+	column 'order_item_id'
+		dataType: int64
+		formatString: 0
+		lineageTag: ef13550b-0d57-5bbe-b8bf-0447ba210030
+		summarizeBy: none
+		sourceColumn: order_item_id
+
+		annotation SummarizationSetBy = User
+
+	column 'product_id'
+		dataType: string
+		isHidden
+		lineageTag: fb95297e-83a9-5180-909c-5df1080e2b48
+		summarizeBy: none
+		sourceColumn: product_id
+
+		annotation SummarizationSetBy = User
+
+	column 'seller_id'
+		dataType: string
+		isHidden
+		lineageTag: 86594659-7bdd-59cd-ba78-1ab9f534c38d
+		summarizeBy: none
+		sourceColumn: seller_id
+
+		annotation SummarizationSetBy = User
+
+	column 'shipping_limit_date'
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: aa45d546-c65d-5e48-8db9-d6d2a66998e8
+		summarizeBy: none
+		sourceColumn: shipping_limit_date
+
+		annotation SummarizationSetBy = User
+
+	column 'price'
+		dataType: decimal
+		formatString: \R\$ #,0.00
+		lineageTag: a8314e75-d35f-5866-a699-9e20d51c8c2a
+		summarizeBy: none
+		sourceColumn: price
+
+		annotation SummarizationSetBy = User
+
+	column 'freight_value'
+		dataType: decimal
+		formatString: \R\$ #,0.00
+		lineageTag: a6c9330c-266d-5c58-9d66-fe5dec718a7b
+		summarizeBy: none
+		sourceColumn: freight_value
+
+		annotation SummarizationSetBy = User
+
+	column 'OrderItemKey'
+		dataType: string
+		isHidden
+		lineageTag: f798821e-5bf4-5abe-8125-3b6b9732520e
+		summarizeBy: none
+		sourceColumn: OrderItemKey
+
+		annotation SummarizationSetBy = User
+
+	column 'ItemPlusFreight'
+		dataType: decimal
+		formatString: \R\$ #,0.00
+		lineageTag: 04fac0c0-2f3c-56a1-8150-89d772d59185
+		summarizeBy: none
+		sourceColumn: ItemPlusFreight
+
+		annotation SummarizationSetBy = User
+
+	column 'IsFreeFreight'
+		dataType: boolean
+		lineageTag: 863efaba-3dd8-5285-8b8f-4585d3547193
+		summarizeBy: none
+		sourceColumn: IsFreeFreight
+
+		annotation SummarizationSetBy = User
+
+	column 'DQ_NegativeValue'
+		dataType: boolean
+		lineageTag: 87e71149-8849-5f48-bfe7-d96e0824fa7f
+		summarizeBy: none
+		sourceColumn: DQ_NegativeValue
+
+		annotation SummarizationSetBy = User
+
+	partition FactOrderItems = m
+		mode: import
+		source =
+				// Query name: FactOrderItems   (Load)
+				// Grain: one row per unit of a product in an order (order_id + order_item_id), 112,650 rows.
+				// There is NO quantity column: an order with 3 units of a product has 3 rows
+				// (order_item_id 1,2,3). Quantity Sold = row count.
+				// Checks done: no negative or zero prices (min 0.85), no negative freight, no duplicate
+				// keys, every product_id and seller_id exists in its dimension.
+				// 775 orders have no item rows (603 unavailable, 164 canceled, 5 created, 2 invoiced,
+				// 1 shipped). They stay in FactOrders and simply carry no item sales.
+				// freight_value is repeated per unit row, as supplied by Olist – summing it is correct.
+				let
+				    Source = fnReadCsv("olist_order_items_dataset.csv"),
+				    Typed  = Table.TransformColumnTypes(
+				                 Source,
+				                 {
+				                     {"order_id", type text},
+				                     {"order_item_id", Int64.Type},
+				                     {"product_id", type text},
+				                     {"seller_id", type text},
+				                     {"shipping_limit_date", type datetime},
+				                     {"price", Currency.Type},
+				                     {"freight_value", Currency.Type}
+				                 },
+				                 "en-US"
+				             ),
+				    Clean  = Table.TransformColumns(Typed, {{"order_id", Text.Trim, type text}, {"product_id", Text.Trim, type text}, {"seller_id", Text.Trim, type text}}),
+				    AddKey = Table.AddColumn(Clean, "OrderItemKey", each [order_id] & "-" & Text.From([order_item_id]), type text),
+				    AddLine = Table.AddColumn(AddKey, "ItemPlusFreight", each [price] + [freight_value], Currency.Type),
+				    AddFreeFreight = Table.AddColumn(AddLine, "IsFreeFreight", each [freight_value] = 0, type logical),
+				    // Guard: a negative price would be a return/adjustment, which this dataset does not contain.
+				    AddNegFlag = Table.AddColumn(AddFreeFreight, "DQ_NegativeValue", each [price] < 0 or [freight_value] < 0, type logical)
+				in
+				    AddNegFlag
+
+	annotation PBI_ResultType = Table
+

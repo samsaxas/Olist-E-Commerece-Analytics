@@ -1,0 +1,138 @@
+table FactPayments
+	lineageTag: 4816c112-8fd7-5b37-967d-a07eddacdad5
+
+	column 'order_id'
+		dataType: string
+		isHidden
+		lineageTag: af700451-ba4a-5a8c-8bf1-081687558f22
+		summarizeBy: none
+		sourceColumn: order_id
+
+		annotation SummarizationSetBy = User
+
+	column 'payment_sequential'
+		dataType: int64
+		formatString: 0
+		lineageTag: 6f96bab3-6d18-5263-90ff-3a059078c7a3
+		summarizeBy: none
+		sourceColumn: payment_sequential
+
+		annotation SummarizationSetBy = User
+
+	column 'payment_type'
+		dataType: string
+		lineageTag: dac688b3-feed-5baa-b92d-9b8b402200fe
+		summarizeBy: none
+		sourceColumn: payment_type
+
+		annotation SummarizationSetBy = User
+
+	column 'payment_installments'
+		dataType: int64
+		formatString: 0
+		lineageTag: 71da8cfb-934a-5ea5-9aee-2f21f7e513e0
+		summarizeBy: none
+		sourceColumn: payment_installments
+
+		annotation SummarizationSetBy = User
+
+	column 'payment_value'
+		dataType: decimal
+		formatString: \R\$ #,0.00
+		lineageTag: ed7c7c5c-f455-563a-a7a4-cc1f7573b7f9
+		summarizeBy: none
+		sourceColumn: payment_value
+
+		annotation SummarizationSetBy = User
+
+	column 'PaymentMethod'
+		dataType: string
+		lineageTag: 98e81508-4cbd-5a84-a4fa-23a57e234a17
+		summarizeBy: none
+		sourceColumn: PaymentMethod
+
+		annotation SummarizationSetBy = User
+
+	column 'InstallmentBand'
+		dataType: string
+		lineageTag: fdb1bc15-5a0c-5a48-b969-0d51690089af
+		summarizeBy: none
+		sourceColumn: InstallmentBand
+		sortByColumn: 'InstallmentBandSort'
+
+		annotation SummarizationSetBy = User
+
+	column 'InstallmentBandSort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: be3880d9-ad0d-5d1d-90a1-2c1615d86289
+		summarizeBy: none
+		sourceColumn: InstallmentBandSort
+
+		annotation SummarizationSetBy = User
+
+	column 'DQ_ZeroValuePayment'
+		dataType: boolean
+		lineageTag: 1db23e5e-12f1-5ebc-a73a-a2b36646657a
+		summarizeBy: none
+		sourceColumn: DQ_ZeroValuePayment
+
+		annotation SummarizationSetBy = User
+
+	column 'PaymentKey'
+		dataType: string
+		isHidden
+		lineageTag: e11e453b-4b20-51bf-88a9-59f9facb75a8
+		summarizeBy: none
+		sourceColumn: PaymentKey
+
+		annotation SummarizationSetBy = User
+
+	partition FactPayments = m
+		mode: import
+		source =
+				// Query name: FactPayments   (Load)
+				// Grain: one row per payment record (order_id + payment_sequential), 103,886 rows.
+				// One order can be paid with several methods (2,961 orders have 2+ payment rows,
+				// typically credit card + voucher). Never join payments to items: it would multiply both.
+				// Findings: 9 payment rows have value 0; 3 rows have type "not_defined" (all value 0);
+				// 2 credit-card rows have 0 installments. All kept and flagged.
+				// 1 order (bfbd0f9bdef84302105ad712db648a6c) has no payment record.
+				let
+				    Source = fnReadCsv("olist_order_payments_dataset.csv"),
+				    Typed  = Table.TransformColumnTypes(
+				                 Source,
+				                 {
+				                     {"order_id", type text},
+				                     {"payment_sequential", Int64.Type},
+				                     {"payment_type", type text},
+				                     {"payment_installments", Int64.Type},
+				                     {"payment_value", Currency.Type}
+				                 },
+				                 "en-US"
+				             ),
+				    Clean  = Table.TransformColumns(Typed, {{"order_id", Text.Trim, type text}, {"payment_type", each Text.Lower(Text.Trim(_)), type text}}),
+				    Labels = [credit_card = "Credit card", boleto = "Boleto", voucher = "Voucher", debit_card = "Debit card", not_defined = "Not defined"],
+				    AddMethod = Table.AddColumn(Clean, "PaymentMethod", each Record.FieldOrDefault(Labels, [payment_type], "Other"), type text),
+				    AddBand = Table.AddColumn(AddMethod, "InstallmentBand", each
+				                  if [payment_installments] = null or [payment_installments] < 1 then "0 (data issue)"
+				                  else if [payment_installments] = 1 then "1 (paid in full)"
+				                  else if [payment_installments] <= 3 then "2–3"
+				                  else if [payment_installments] <= 6 then "4–6"
+				                  else if [payment_installments] <= 10 then "7–10"
+				                  else "11–24", type text),
+				    AddBandSort = Table.AddColumn(AddBand, "InstallmentBandSort", each
+				                  if [payment_installments] = null or [payment_installments] < 1 then 0
+				                  else if [payment_installments] = 1 then 1
+				                  else if [payment_installments] <= 3 then 2
+				                  else if [payment_installments] <= 6 then 3
+				                  else if [payment_installments] <= 10 then 4
+				                  else 5, Int64.Type),
+				    AddZero = Table.AddColumn(AddBandSort, "DQ_ZeroValuePayment", each [payment_value] = 0, type logical),
+				    AddKey  = Table.AddColumn(AddZero, "PaymentKey", each [order_id] & "-" & Text.From([payment_sequential]), type text)
+				in
+				    AddKey
+
+	annotation PBI_ResultType = Table
+

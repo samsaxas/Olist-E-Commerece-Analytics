@@ -1,0 +1,95 @@
+table DimGeography
+	lineageTag: 89d01e5e-9c26-5fcd-99c6-1808b263e735
+
+	column 'StateCode'
+		dataType: string
+		lineageTag: 313f45a4-7e3e-51c4-b822-c1124629151e
+		summarizeBy: none
+		sourceColumn: StateCode
+
+		annotation SummarizationSetBy = User
+
+	column 'StateName'
+		dataType: string
+		lineageTag: 34131d76-e758-5fe4-95e4-316d7751891c
+		dataCategory: StateOrProvince
+		summarizeBy: none
+		sourceColumn: StateName
+
+		annotation SummarizationSetBy = User
+
+	column 'Region'
+		dataType: string
+		lineageTag: 305b1843-b7b2-53bc-9392-1635b16e8ee5
+		summarizeBy: none
+		sourceColumn: Region
+		sortByColumn: 'RegionSort'
+
+		annotation SummarizationSetBy = User
+
+	column 'RegionSort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bbc95a48-848e-50f3-965f-302f79bae458
+		summarizeBy: none
+		sourceColumn: RegionSort
+
+		annotation SummarizationSetBy = User
+
+	column 'MapLocation'
+		dataType: string
+		lineageTag: 1a851783-432d-57c0-a6d7-ef8ab1b21b24
+		dataCategory: Place
+		summarizeBy: none
+		sourceColumn: MapLocation
+
+		annotation SummarizationSetBy = User
+
+	partition DimGeography = m
+		mode: import
+		source =
+				// Query name: DimGeography   (Load)
+				// Grain: one row per Brazilian state (27 = 26 states + Federal District).
+				// The CSVs only hold 2-letter state codes. State names and the five official IBGE
+				// macro-regions are standard reference data added here, so sales can be grouped by region.
+				// MapLocation ("<State>, Brazil") gives map visuals an unambiguous place to geocode.
+				let
+				    States = #table(
+				        type table [StateCode = text, StateName = text, Region = text, RegionSort = Int64.Type],
+				        {
+				            {"AC", "Acre",                "North",       1},
+				            {"AP", "Amapá",               "North",       1},
+				            {"AM", "Amazonas",            "North",       1},
+				            {"PA", "Pará",                "North",       1},
+				            {"RO", "Rondônia",            "North",       1},
+				            {"RR", "Roraima",             "North",       1},
+				            {"TO", "Tocantins",           "North",       1},
+				            {"AL", "Alagoas",             "Northeast",   2},
+				            {"BA", "Bahia",               "Northeast",   2},
+				            {"CE", "Ceará",               "Northeast",   2},
+				            {"MA", "Maranhão",            "Northeast",   2},
+				            {"PB", "Paraíba",             "Northeast",   2},
+				            {"PE", "Pernambuco",          "Northeast",   2},
+				            {"PI", "Piauí",               "Northeast",   2},
+				            {"RN", "Rio Grande do Norte", "Northeast",   2},
+				            {"SE", "Sergipe",             "Northeast",   2},
+				            {"DF", "Distrito Federal",    "Center-West", 3},
+				            {"GO", "Goiás",               "Center-West", 3},
+				            {"MT", "Mato Grosso",         "Center-West", 3},
+				            {"MS", "Mato Grosso do Sul",  "Center-West", 3},
+				            {"ES", "Espírito Santo",      "Southeast",   4},
+				            {"MG", "Minas Gerais",        "Southeast",   4},
+				            {"RJ", "Rio de Janeiro",      "Southeast",   4},
+				            {"SP", "São Paulo",           "Southeast",   4},
+				            {"PR", "Paraná",              "South",       5},
+				            {"RS", "Rio Grande do Sul",   "South",       5},
+				            {"SC", "Santa Catarina",      "South",       5}
+				        }
+				    ),
+				    AddMapLocation = Table.AddColumn(States, "MapLocation", each [StateName] & ", Brazil", type text)
+				in
+				    AddMapLocation
+
+	annotation PBI_ResultType = Table
+

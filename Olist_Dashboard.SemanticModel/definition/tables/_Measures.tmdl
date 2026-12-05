@@ -1,0 +1,831 @@
+table _Measures
+	lineageTag: 6d98a75b-b0d4-5d7d-b7c0-b617ff4c6c82
+
+	/// TRUE when a product, category or seller filter is active. Used by order-level measures to switch on item-to-order filtering.
+	measure '_Item Filter Active' = ISCROSSFILTERED ( DimProducts ) || ISCROSSFILTERED ( DimSellers )
+		displayFolder: 00 Helpers
+		isHidden
+		lineageTag: 46a797d2-85d6-5902-a65e-671440f3f2b7
+
+	/// Sum of item prices (excludes freight). Gross merchandise value of items ordered, all statuses. Not accounting revenue.
+	measure 'Total Item Sales' = SUM ( FactOrderItems[price] )
+		formatString: \R\$ #,0
+		displayFolder: 01 Sales
+		lineageTag: 2f4a1c79-8ed3-579f-b53b-5e25b9081aff
+
+	/// Sum of freight charged on items.
+	measure 'Total Freight Value' = SUM ( FactOrderItems[freight_value] )
+		formatString: \R\$ #,0
+		displayFolder: 01 Sales
+		lineageTag: 2046bd21-ae9b-5dfd-923a-d0cff3f85cd6
+
+	/// Item sales plus freight: the value customers were charged for goods and delivery.
+	measure 'Item Sales + Freight' = [Total Item Sales] + [Total Freight Value]
+		formatString: \R\$ #,0
+		displayFolder: 01 Sales
+		lineageTag: d4551eab-7006-538c-b8a1-80c0087a23fc
+
+	/// Freight as a share of item sales.
+	measure 'Freight % of Item Sales' = DIVIDE ( [Total Freight Value], [Total Item Sales] )
+		formatString: 0.0%
+		displayFolder: 01 Sales
+		lineageTag: 0416ce9b-07c7-582e-9a05-09512f709ed7
+
+	/// Sum of payment records. Order-level: does not respond to product/category/seller filters (a payment cannot be split by item).
+	measure 'Total Payment Value' = SUM ( FactPayments[payment_value] )
+		formatString: \R\$ #,0
+		displayFolder: 01 Sales
+		lineageTag: 27667b35-61b3-5ff2-a43e-285649d04068
+
+	/// Orders that have at least one item row (775 orders have none, mostly unavailable/cancelled).
+	measure 'Orders with Items' = DISTINCTCOUNT ( FactOrderItems[order_id] )
+		formatString: #,0
+		displayFolder: 01 Sales
+		lineageTag: 7116cd84-d564-5b2b-bd3e-5bbaa2922aaa
+
+	/// Item sales per order that has items (freight excluded).
+	measure 'Average Order Value' = DIVIDE ( [Total Item Sales], [Orders with Items] )
+		formatString: \R\$ #,0.00
+		displayFolder: 01 Sales
+		lineageTag: 0ba39df6-9de5-5601-8a3d-4c34627d4b5f
+
+	/// Payment value per order with a payment record (includes freight).
+	measure 'Average Payment per Order' = DIVIDE ( [Total Payment Value], DISTINCTCOUNT ( FactPayments[order_id] ) )
+		formatString: \R\$ #,0.00
+		displayFolder: 01 Sales
+		lineageTag: 1e7733d7-b3e3-5bb3-90d9-7aed0a518c23
+
+	/// Average price of one unit sold.
+	measure 'Average Item Value' = AVERAGE ( FactOrderItems[price] )
+		formatString: \R\$ #,0.00
+		displayFolder: 01 Sales
+		lineageTag: 49bccc3b-9de2-564f-a66a-94c77863f720
+
+	/// Item sales for a single month; blank when more than one month is in context.
+	measure 'Monthly Sales' = IF ( HASONEVALUE ( DimDate[YearMonth] ), [Total Item Sales] )
+		formatString: \R\$ #,0
+		displayFolder: 01 Sales
+		lineageTag: 80bb6f0c-04c4-50cc-8690-acfb4c919e61
+
+	/// Average item sales per month across the complete-month analysis window (Jan 2017–Aug 2018) inside the current selection.
+	measure 'Average Monthly Sales' =
+			AVERAGEX (
+			    CALCULATETABLE ( VALUES ( DimDate[YearMonth] ), DimDate[AnalysisWindowFlag] = 1 ),
+			    [Total Item Sales]
+			)
+		formatString: \R\$ #,0
+		displayFolder: 01 Sales
+		lineageTag: 2aa78adf-a283-5f42-a206-1eab2ffc11be
+
+	/// Item sales in the previous calendar month (month-level visuals).
+	measure 'Previous Month Sales' =
+			IF (
+			    HASONEVALUE ( DimDate[YearMonth] ),
+			    CALCULATE ( [Total Item Sales], DATEADD ( DimDate[Date], -1, MONTH ) )
+			)
+		formatString: \R\$ #,0
+		displayFolder: 01 Sales
+		lineageTag: 030b0b48-b454-5df5-842e-41e42b6c8e19
+
+	/// Month-over-month change in item sales. Blank when the month or the previous month is outside the complete-month window, so partial months never produce misleading growth.
+	measure 'MoM Growth %' =
+			VAR CurrentSales = [Total Item Sales]
+			VAR PreviousSales = [Previous Month Sales]
+			VAR CurrentValid = MIN ( DimDate[AnalysisWindowFlag] ) = 1
+			VAR PreviousValid =
+			    CALCULATE ( MIN ( DimDate[AnalysisWindowFlag] ), DATEADD ( DimDate[Date], -1, MONTH ) ) = 1
+			RETURN
+			    IF (
+			        HASONEVALUE ( DimDate[YearMonth] ) && CurrentValid && PreviousValid,
+			        DIVIDE ( CurrentSales - PreviousSales, PreviousSales )
+			    )
+		formatString: 0.0%
+		displayFolder: 01 Sales
+		lineageTag: f3095dd2-9f38-54b7-adf9-b634acfebfba
+
+	/// Item sales for the same dates one year earlier, using only dates inside the complete-month window (so 2018 YTD compares with Jan–Aug 2017).
+	measure 'Sales Same Period Last Year' =
+			CALCULATE (
+			    [Total Item Sales],
+			    CALCULATETABLE (
+			        SAMEPERIODLASTYEAR ( DimDate[Date] ),
+			        KEEPFILTERS ( DimDate[AnalysisWindowFlag] = 1 )
+			    )
+			)
+		formatString: \R\$ #,0
+		displayFolder: 01 Sales
+		lineageTag: f3328a77-6f7a-52f4-b0a9-04a0a1145ea8
+
+	/// Year-over-year change in item sales. Returns a value only when the comparison period is fully inside the data window (i.e. 2018 months/YTD vs 2017). Blank for 2017 because 2016 is incomplete.
+	measure 'YoY Growth %' =
+			VAR CurrentSales =
+			    CALCULATE ( [Total Item Sales], KEEPFILTERS ( DimDate[AnalysisWindowFlag] = 1 ) )
+			VAR PriorDates =
+			    CALCULATETABLE (
+			        SAMEPERIODLASTYEAR ( DimDate[Date] ),
+			        KEEPFILTERS ( DimDate[AnalysisWindowFlag] = 1 )
+			    )
+			VAR PriorValid =
+			    CALCULATE ( MIN ( DimDate[AnalysisWindowFlag] ), PriorDates ) = 1
+			VAR PriorSales = [Sales Same Period Last Year]
+			RETURN
+			    IF ( PriorValid && NOT ISBLANK ( PriorSales ), DIVIDE ( CurrentSales - PriorSales, PriorSales ) )
+		formatString: 0.0%
+		displayFolder: 01 Sales
+		lineageTag: 64c9d9d5-f5e7-5717-bd57-8e1f338fca3f
+
+	/// Share of payment value by payment method within the current selection.
+	measure 'Payment Method Share %' = DIVIDE ( [Total Payment Value], CALCULATE ( [Total Payment Value], ALLSELECTED ( FactPayments[PaymentMethod] ) ) )
+		formatString: 0.0%
+		displayFolder: 01 Sales
+		lineageTag: b35ba457-f362-51f6-99fb-e28b5d211f56
+
+	/// Number of payment records (an order paid with card + voucher has 2).
+	measure 'Payment Records' = COUNTROWS ( FactPayments )
+		formatString: #,0
+		displayFolder: 01 Sales
+		lineageTag: d5c97378-13e3-5ef1-9a65-1909eb98025d
+
+	/// Distinct orders that used a payment method (an order can use more than one).
+	measure 'Orders Using Method' = DISTINCTCOUNT ( FactPayments[order_id] )
+		formatString: #,0
+		displayFolder: 01 Sales
+		lineageTag: fd73a7e4-bcdc-5f17-aae7-4efc7e36fb26
+
+	/// Share of item sales by customer region/state within the current selection.
+	measure 'Region Sales Share %' = DIVIDE ( [Total Item Sales], CALCULATE ( [Total Item Sales], ALLSELECTED ( DimGeography ) ) )
+		formatString: 0.0%
+		displayFolder: 01 Sales
+		lineageTag: d86722b8-e43a-5045-8473-e215428a8354
+
+	/// Month with the highest item sales inside the complete-month window (dynamic text).
+	measure 'Peak Sales Month' =
+			MAXX (
+			    TOPN (
+			        1,
+			        CALCULATETABLE ( VALUES ( DimDate[YearMonthLabel] ), DimDate[AnalysisWindowFlag] = 1 ),
+			        [Total Item Sales]
+			    ),
+			    DimDate[YearMonthLabel]
+			)
+		displayFolder: 01 Sales
+		lineageTag: a53b2db0-1a0d-5137-bb58-4d7839d08641
+
+	/// Number of orders. Responds to product/category/seller filters by counting orders that contain matching items.
+	measure 'Total Orders' =
+			IF (
+			    [_Item Filter Active],
+			    CALCULATE (
+			        COUNTROWS ( FactOrders ),
+			        CROSSFILTER ( FactOrderItems[order_id], FactOrders[order_id], BOTH )
+			    ),
+			    COUNTROWS ( FactOrders )
+			)
+		formatString: #,0
+		displayFolder: 02 Orders
+		lineageTag: ccf82d7c-1c20-5bac-9992-7769fd93a637
+
+	/// Orders with status = delivered.
+	measure 'Delivered Orders' = CALCULATE ( [Total Orders], KEEPFILTERS ( FactOrders[order_status] = "delivered" ) )
+		formatString: #,0
+		displayFolder: 02 Orders
+		lineageTag: b003bbe5-c1f6-515f-9b50-8a045ab37b94
+
+	/// Orders with status = canceled.
+	measure 'Cancelled Orders' = CALCULATE ( [Total Orders], KEEPFILTERS ( FactOrders[order_status] = "canceled" ) )
+		formatString: #,0
+		displayFolder: 02 Orders
+		lineageTag: cd54892e-39f1-5a47-8f10-047dcb4a8f87
+
+	/// Orders with status = unavailable (item could not be supplied).
+	measure 'Unavailable Orders' = CALCULATE ( [Total Orders], KEEPFILTERS ( FactOrders[order_status] = "unavailable" ) )
+		formatString: #,0
+		displayFolder: 02 Orders
+		lineageTag: 8c69bfc7-b13f-50b3-8089-206f2eef20e6
+
+	/// Orders with status = shipped (handed to carrier, not yet delivered when the data was extracted).
+	measure 'In-Transit Orders' = CALCULATE ( [Total Orders], KEEPFILTERS ( FactOrders[order_status] = "shipped" ) )
+		formatString: #,0
+		displayFolder: 02 Orders
+		lineageTag: c5fc0d5b-cd6a-51c6-95de-1c48d23f6045
+
+	/// Orders not yet shipped: created, approved, invoiced or processing.
+	measure 'Pending Orders' =
+			CALCULATE (
+			    [Total Orders],
+			    KEEPFILTERS ( FactOrders[order_status] IN { "created", "approved", "invoiced", "processing" } )
+			)
+		formatString: #,0
+		displayFolder: 02 Orders
+		lineageTag: 1d2dfe93-b813-51c8-a516-3fe9e56ae745
+
+	/// Delivered orders / total orders.
+	measure 'Delivered Order %' = DIVIDE ( [Delivered Orders], [Total Orders] )
+		formatString: 0.0%
+		displayFolder: 02 Orders
+		lineageTag: 123f521d-d66e-5bbc-8dab-722885110296
+
+	/// Cancelled orders / total orders (unavailable reported separately).
+	measure 'Cancellation Rate %' = DIVIDE ( [Cancelled Orders], [Total Orders] )
+		formatString: 0.0%
+		displayFolder: 02 Orders
+		lineageTag: 48fac2bb-b358-5f81-8c81-6c08cafc0307
+
+	/// Unavailable orders / total orders.
+	measure 'Unavailable Rate %' = DIVIDE ( [Unavailable Orders], [Total Orders] )
+		formatString: 0.0%
+		displayFolder: 02 Orders
+		lineageTag: 5c0f1497-527b-575c-a9dc-5ce1751c7519
+
+	/// Units per order, for orders with items.
+	measure 'Average Items per Order' = DIVIDE ( COUNTROWS ( FactOrderItems ), [Orders with Items] )
+		formatString: #,0.00
+		displayFolder: 02 Orders
+		lineageTag: f0ac8da1-b921-5b0c-a2a6-6e37474a39c0
+
+	/// Share of orders by status within the current selection.
+	measure 'Order Status Share %' = DIVIDE ( [Total Orders], CALCULATE ( [Total Orders], ALLSELECTED ( FactOrders[StatusGroup] ) ) )
+		formatString: 0.0%
+		displayFolder: 02 Orders
+		lineageTag: 49c298c8-0845-5000-b99c-1fc5aa85214b
+
+	/// Distinct customer_id values. Olist issues a new customer_id per order, so this equals orders – it is NOT the number of people.
+	measure 'Total Customer Records' =
+			IF (
+			    [_Item Filter Active],
+			    CALCULATE (
+			        DISTINCTCOUNT ( FactOrders[customer_id] ),
+			        CROSSFILTER ( FactOrderItems[order_id], FactOrders[order_id], BOTH )
+			    ),
+			    DISTINCTCOUNT ( FactOrders[customer_id] )
+			)
+		formatString: #,0
+		displayFolder: 03 Customers
+		lineageTag: 5f5e7e80-d541-5e98-a70c-6e6824cee48e
+
+	/// Distinct people (customer_unique_id) who placed at least one order in the selection.
+	measure 'Unique Customers' =
+			IF (
+			    [_Item Filter Active],
+			    CALCULATE (
+			        DISTINCTCOUNT ( FactOrders[customer_unique_id] ),
+			        CROSSFILTER ( FactOrderItems[order_id], FactOrders[order_id], BOTH )
+			    ),
+			    DISTINCTCOUNT ( FactOrders[customer_unique_id] )
+			)
+		formatString: #,0
+		displayFolder: 03 Customers
+		lineageTag: a6644d05-7cd0-598f-a853-810e93e89407
+
+	/// Unique customers with 2+ orders inside the current selection.
+	measure 'Repeat Customers' =
+			IF (
+			    [_Item Filter Active],
+			    CALCULATE (
+			        COUNTROWS (
+			            FILTER (
+			                VALUES ( FactOrders[customer_unique_id] ),
+			                CALCULATE ( COUNTROWS ( FactOrders ) ) > 1
+			            )
+			        ),
+			        CROSSFILTER ( FactOrderItems[order_id], FactOrders[order_id], BOTH )
+			    ),
+			    COUNTROWS (
+			        FILTER (
+			            VALUES ( FactOrders[customer_unique_id] ),
+			            CALCULATE ( COUNTROWS ( FactOrders ) ) > 1
+			        )
+			    )
+			)
+		formatString: #,0
+		displayFolder: 03 Customers
+		lineageTag: 65bc72cf-f8c4-50c1-a34e-2c71c6cbebf6
+
+	/// Repeat customers / unique customers.
+	measure 'Repeat Customer Rate %' = DIVIDE ( [Repeat Customers], [Unique Customers] )
+		formatString: 0.0%
+		displayFolder: 03 Customers
+		lineageTag: 245e8ed8-366c-5a09-b3f0-dc1e3fa14fec
+
+	/// Orders / unique customers.
+	measure 'Average Orders per Customer' = DIVIDE ( [Total Orders], [Unique Customers] )
+		formatString: #,0.00
+		displayFolder: 03 Customers
+		lineageTag: 812ee996-348b-5791-81d6-dbfc519aba74
+
+	/// Orders placed by customers who have 2+ orders in the selection.
+	measure 'Orders by Repeat Customers' =
+			IF (
+			    [_Item Filter Active],
+			    CALCULATE (
+			        SUMX (
+			            FILTER (
+			                VALUES ( FactOrders[customer_unique_id] ),
+			                CALCULATE ( COUNTROWS ( FactOrders ) ) > 1
+			            ),
+			            CALCULATE ( COUNTROWS ( FactOrders ) )
+			        ),
+			        CROSSFILTER ( FactOrderItems[order_id], FactOrders[order_id], BOTH )
+			    ),
+			    SUMX (
+			        FILTER (
+			            VALUES ( FactOrders[customer_unique_id] ),
+			            CALCULATE ( COUNTROWS ( FactOrders ) ) > 1
+			        ),
+			        CALCULATE ( COUNTROWS ( FactOrders ) )
+			    )
+			)
+		formatString: #,0
+		displayFolder: 03 Customers
+		lineageTag: b65b13a2-05dd-595c-ba4e-cf6836474072
+
+	/// Average orders per REPEAT customer – how often returning customers buy.
+	measure 'Customer Purchase Frequency' = DIVIDE ( [Orders by Repeat Customers], [Repeat Customers] )
+		formatString: #,0.00
+		displayFolder: 03 Customers
+		lineageTag: 2cc0e9fd-2951-5164-88ed-f23aaeb7a362
+
+	/// Unique customers whose first-ever order in the dataset falls in the selection (acquisition).
+	measure 'New Customers' = CALCULATE ( [Unique Customers], KEEPFILTERS ( FactOrders[IsFirstPurchase] = TRUE () ) )
+		formatString: #,0
+		displayFolder: 03 Customers
+		lineageTag: b2c81f70-8517-50f7-a5a1-69bcfd130be6
+
+	/// Orders that are not the customer's first order in the dataset.
+	measure 'Repeat-Purchase Orders' = CALCULATE ( [Total Orders], KEEPFILTERS ( FactOrders[IsFirstPurchase] = FALSE () ) )
+		formatString: #,0
+		displayFolder: 03 Customers
+		lineageTag: 65b49bd0-60eb-5fe1-bb86-c186f2218ee4
+
+	/// Repeat-purchase orders / total orders.
+	measure 'Repeat-Purchase Order Share %' = DIVIDE ( [Repeat-Purchase Orders], [Total Orders] )
+		formatString: 0.0%
+		displayFolder: 03 Customers
+		lineageTag: e6b545fe-508e-51e3-99a6-a58616df2932
+
+	/// Share of unique customers by state/region within the current selection.
+	measure 'Customer Share %' = DIVIDE ( [Unique Customers], CALCULATE ( [Unique Customers], ALLSELECTED ( DimGeography ) ) )
+		formatString: 0.0%
+		displayFolder: 03 Customers
+		lineageTag: 5fba36f2-a5e4-5f28-8c10-4bba5afb0081
+
+	/// Item sales / unique customers.
+	measure 'Item Sales per Customer' = DIVIDE ( [Total Item Sales], [Unique Customers] )
+		formatString: \R\$ #,0.00
+		displayFolder: 03 Customers
+		lineageTag: 555910d0-9cb4-54e6-a90e-bc274ef1a47a
+
+	/// State with most unique customers in the selection (dynamic text).
+	measure 'Top Customer State' = MAXX ( TOPN ( 1, VALUES ( DimGeography[StateName] ), [Unique Customers] ), DimGeography[StateName] )
+		displayFolder: 03 Customers
+		lineageTag: 0dc482a1-11ef-5ad4-af0b-9b85e6c684b5
+
+	/// Distinct products with at least one unit sold.
+	measure 'Products Sold' = DISTINCTCOUNT ( FactOrderItems[product_id] )
+		formatString: #,0
+		displayFolder: 04 Products
+		lineageTag: d0c165e1-b29c-587e-9038-a837c9d6926a
+
+	/// Products in the product file (all have sales in this dataset).
+	measure 'Total Products (Catalogue)' = COUNTROWS ( DimProducts )
+		formatString: #,0
+		displayFolder: 04 Products
+		lineageTag: 609c4846-e045-507e-8157-44c05122f357
+
+	/// Categories with item sales in the selection (includes "Uncategorized").
+	measure 'Categories with Sales' = COUNTROWS ( FILTER ( VALUES ( DimCategory[Category] ), [Total Item Sales] > 0 ) )
+		formatString: #,0
+		displayFolder: 04 Products
+		lineageTag: 424d51dc-3230-5789-bd7f-d8d49d74c004
+
+	/// Units sold = item rows (the dataset has no quantity column).
+	measure 'Quantity Sold' = COUNTROWS ( FactOrderItems )
+		formatString: #,0
+		displayFolder: 04 Products
+		lineageTag: 1687f0cb-aeee-559f-a554-c729798ea639
+
+	/// Category's share of item sales within the current selection.
+	measure 'Category Sales Contribution %' = DIVIDE ( [Total Item Sales], CALCULATE ( [Total Item Sales], ALLSELECTED ( DimCategory ) ) )
+		formatString: 0.0%
+		displayFolder: 04 Products
+		lineageTag: 0840d663-9379-5c66-a19d-5722f4174d84
+
+	/// Rank of a category by item sales (1 = highest).
+	measure 'Category Rank' =
+			IF (
+			    ISINSCOPE ( DimCategory[Category] ),
+			    RANKX ( ALLSELECTED ( DimCategory[Category] ), [Total Item Sales], , DESC, DENSE )
+			)
+		formatString: #,0
+		displayFolder: 04 Products
+		lineageTag: 24ad4a8d-74e3-5581-90c9-b69f90cd7a91
+
+	/// Share of item sales generated by the ten largest categories in the selection.
+	measure 'Top 10 Categories Share %' =
+			VAR Top10 = TOPN ( 10, ALLSELECTED ( DimCategory[Category] ), [Total Item Sales] )
+			RETURN
+			    DIVIDE (
+			        CALCULATE ( [Total Item Sales], Top10 ),
+			        CALCULATE ( [Total Item Sales], ALLSELECTED ( DimCategory ) )
+			    )
+		formatString: 0.0%
+		displayFolder: 04 Products
+		lineageTag: 90e57b51-9f24-55d5-a937-52846a0b4892
+
+	/// Category with highest item sales in the selection (dynamic text).
+	measure 'Top Category by Sales' = MAXX ( TOPN ( 1, VALUES ( DimCategory[Category] ), [Total Item Sales] ), DimCategory[Category] )
+		displayFolder: 04 Products
+		lineageTag: e8e8dce6-510f-59a0-9d55-f063c8f2a30c
+
+	/// Rank of a product by item sales (1 = highest).
+	measure 'Product Sales Rank' =
+			IF (
+			    ISINSCOPE ( DimProducts[ProductCode] ),
+			    RANKX ( ALLSELECTED ( DimProducts[ProductCode] ), [Total Item Sales], , DESC, DENSE )
+			)
+		formatString: #,0
+		displayFolder: 04 Products
+		lineageTag: 359dac3a-ac1c-5a5c-ad9c-d230b773ec3e
+
+	/// Average of each product's average selling price (every product counts once, regardless of units sold). Compare with Average Item Value, which is weighted by units.
+	measure 'Average Product Price' = AVERAGEX ( VALUES ( FactOrderItems[product_id] ), CALCULATE ( AVERAGE ( FactOrderItems[price] ) ) )
+		formatString: \R\$ #,0.00
+		displayFolder: 04 Products
+		lineageTag: 9e26fba8-e1fd-56f7-bdb3-855d815b28f4
+
+	/// Sellers in the seller file.
+	measure 'Total Sellers (Registered)' = COUNTROWS ( DimSellers )
+		formatString: #,0
+		displayFolder: 05 Sellers
+		lineageTag: d0ad2887-c7ba-58c2-8765-8c0bdf2c1d6b
+
+	/// Definition: sellers with at least one order item in the current selection (period, category, state…).
+	measure 'Active Sellers' = DISTINCTCOUNT ( FactOrderItems[seller_id] )
+		formatString: #,0
+		displayFolder: 05 Sellers
+		lineageTag: 317af264-26aa-58dd-a7e1-b01327cf6879
+
+	/// Seller's share of item sales within the current selection. Sales volume, not profitability.
+	measure 'Seller Sales Contribution %' = DIVIDE ( [Total Item Sales], CALCULATE ( [Total Item Sales], ALLSELECTED ( DimSellers ) ) )
+		formatString: 0.0%
+		displayFolder: 05 Sellers
+		lineageTag: 92570b9c-9d4a-542a-84a5-9653ad986931
+
+	/// Rank of a seller by item sales (1 = highest).
+	measure 'Seller Rank' =
+			IF (
+			    ISINSCOPE ( DimSellers[SellerCode] ),
+			    RANKX ( ALLSELECTED ( DimSellers[SellerCode] ), [Total Item Sales], , DESC, DENSE )
+			)
+		formatString: #,0
+		displayFolder: 05 Sellers
+		lineageTag: 45b6c092-8750-510a-b114-b35f7f4bfc74
+
+	/// Units sold / active sellers.
+	measure 'Average Items Sold per Seller' = DIVIDE ( [Quantity Sold], [Active Sellers] )
+		formatString: #,0.00
+		displayFolder: 05 Sellers
+		lineageTag: 57687826-8783-5197-871b-aafb24f03f47
+
+	/// Median units sold per active seller – less affected by a few very large sellers than the average.
+	measure 'Median Items per Seller' = MEDIANX ( VALUES ( FactOrderItems[seller_id] ), CALCULATE ( COUNTROWS ( FactOrderItems ) ) )
+		formatString: #,0.00
+		displayFolder: 05 Sellers
+		lineageTag: b81a664b-dd7c-5c6f-8284-d963b2b4943b
+
+	/// Active sellers with exactly one order in the selection.
+	measure 'Single-Order Sellers' =
+			COUNTROWS (
+			    FILTER (
+			        VALUES ( FactOrderItems[seller_id] ),
+			        CALCULATE ( DISTINCTCOUNT ( FactOrderItems[order_id] ) ) = 1
+			    )
+			)
+		formatString: #,0
+		displayFolder: 05 Sellers
+		lineageTag: 0985c853-4004-5f6e-9676-c2460dc61ed1
+
+	/// Share of item sales from the ten largest sellers in the selection.
+	measure 'Top 10 Sellers Share %' =
+			VAR TopSellers = TOPN ( 10, VALUES ( FactOrderItems[seller_id] ), [Total Item Sales] )
+			RETURN
+			    DIVIDE ( CALCULATE ( [Total Item Sales], TopSellers ), [Total Item Sales] )
+		formatString: 0.0%
+		displayFolder: 05 Sellers
+		lineageTag: 6c9b40ad-a55d-5240-9f96-5a4f22c2a2a7
+
+	/// Share of item sales from the top 20% of active sellers (concentration / Pareto check).
+	measure 'Top 20% Sellers Share %' =
+			VAR SellerCount = ROUNDUP ( [Active Sellers] * 0.2, 0 )
+			VAR TopSellers = TOPN ( SellerCount, VALUES ( FactOrderItems[seller_id] ), [Total Item Sales] )
+			RETURN
+			    DIVIDE ( CALCULATE ( [Total Item Sales], TopSellers ), [Total Item Sales] )
+		formatString: 0.0%
+		displayFolder: 05 Sellers
+		lineageTag: e9448f42-aca7-5da1-862b-57873837eeb5
+
+	/// Running share of item sales when sellers are ordered from largest to smallest (Pareto line). Uses all sellers (respecting seller-state and other slicers), so it stays correct when the chart shows only the top N.
+	measure 'Cumulative Seller Share %' =
+			VAR CurrentSales = [Total Item Sales]
+			VAR SellerSales =
+			    ADDCOLUMNS ( ALL ( DimSellers[SellerCode] ), "@Sales", [Total Item Sales] )
+			VAR Cumulative =
+			    SUMX ( FILTER ( SellerSales, [@Sales] >= CurrentSales ), [@Sales] )
+			VAR AllSellerSales =
+			    CALCULATE ( [Total Item Sales], ALL ( DimSellers[SellerCode] ) )
+			RETURN
+			    IF ( NOT ISBLANK ( CurrentSales ), DIVIDE ( Cumulative, AllSellerSales ) )
+		formatString: 0.0%
+		displayFolder: 05 Sellers
+		lineageTag: 660d4b60-c11a-54ec-b79d-8e1c31fb3a24
+
+	/// Share of registered sellers by seller state.
+	measure 'Seller Count Share %' = DIVIDE ( [Total Sellers (Registered)], CALCULATE ( [Total Sellers (Registered)], ALLSELECTED ( DimSellers[seller_state] ) ) )
+		formatString: 0.0%
+		displayFolder: 05 Sellers
+		lineageTag: e686aca5-45bb-5cc1-8e5a-20a194b33daf
+
+	/// Share of item sales by seller state.
+	measure 'Seller State Sales Share %' = DIVIDE ( [Total Item Sales], CALCULATE ( [Total Item Sales], ALLSELECTED ( DimSellers[seller_state] ) ) )
+		formatString: 0.0%
+		displayFolder: 05 Sellers
+		lineageTag: f5b7fada-5c0c-5e82-bd1e-1beb3f42c839
+
+	/// Base for all delivery KPIs: status = delivered AND a customer delivery date exists.
+	measure 'Orders with Valid Delivery' = CALCULATE ( [Total Orders], KEEPFILTERS ( FactOrders[HasValidDelivery] = TRUE () ) )
+		formatString: #,0
+		displayFolder: 06 Delivery
+		lineageTag: 4e0909a4-e419-5cff-b00d-30b6179f7643
+
+	/// Average days from purchase to delivery to customer.
+	measure 'Average Delivery Days' =
+			IF (
+			    [_Item Filter Active],
+			    CALCULATE (
+			        AVERAGE ( FactOrders[DeliveryDays] ),
+			        CROSSFILTER ( FactOrderItems[order_id], FactOrders[order_id], BOTH )
+			    ),
+			    AVERAGE ( FactOrders[DeliveryDays] )
+			)
+		formatString: 0.0
+		displayFolder: 06 Delivery
+		lineageTag: 9693e9cb-9330-5e0f-a07c-6c8251ad7906
+
+	/// Average days from purchase to the delivery date promised at checkout.
+	measure 'Average Estimated Delivery Days' =
+			IF (
+			    [_Item Filter Active],
+			    CALCULATE (
+			        AVERAGE ( FactOrders[EstimatedDeliveryDays] ),
+			        CROSSFILTER ( FactOrderItems[order_id], FactOrders[order_id], BOTH )
+			    ),
+			    AVERAGE ( FactOrders[EstimatedDeliveryDays] )
+			)
+		formatString: 0.0
+		displayFolder: 06 Delivery
+		lineageTag: c4dac584-4133-5373-a32c-f66e0f6bf685
+
+	/// Delivered orders whose delivery date is after the estimated date (calendar days).
+	measure 'Late Orders' = CALCULATE ( [Total Orders], KEEPFILTERS ( FactOrders[DeliveryPerformance] = "Late" ) )
+		formatString: #,0
+		displayFolder: 06 Delivery
+		lineageTag: d39b9516-8288-5033-8cd8-323aa3d31f76
+
+	/// Delivered orders delivered on or before the estimated date.
+	measure 'On-Time Orders' = CALCULATE ( [Total Orders], KEEPFILTERS ( FactOrders[DeliveryPerformance] = "On time / early" ) )
+		formatString: #,0
+		displayFolder: 06 Delivery
+		lineageTag: 49ae487e-7429-5da8-a816-568e6d021f20
+
+	/// Late orders / orders with valid delivery.
+	measure 'Late Delivery Rate %' = DIVIDE ( [Late Orders], [Orders with Valid Delivery] )
+		formatString: 0.0%
+		displayFolder: 06 Delivery
+		lineageTag: ca150481-3fc5-5231-a8b5-7eadc8ff3897
+
+	/// On-time orders / orders with valid delivery.
+	measure 'On-Time Delivery Rate %' = DIVIDE ( [On-Time Orders], [Orders with Valid Delivery] )
+		formatString: 0.0%
+		displayFolder: 06 Delivery
+		lineageTag: ae9a3cba-0824-5967-8663-66cac8ea63d2
+
+	/// Average days past the estimate, for LATE orders only.
+	measure 'Average Delivery Delay Days' =
+			CALCULATE (
+			    IF (
+			        [_Item Filter Active],
+			        CALCULATE (
+			            AVERAGE ( FactOrders[DelayDays] ),
+			            CROSSFILTER ( FactOrderItems[order_id], FactOrders[order_id], BOTH )
+			        ),
+			        AVERAGE ( FactOrders[DelayDays] )
+			    ),
+			    KEEPFILTERS ( FactOrders[DeliveryPerformance] = "Late" )
+			)
+		formatString: 0.0
+		displayFolder: 06 Delivery
+		lineageTag: 4424524e-8f44-500f-8306-10268df61d95
+
+	/// Average delivered-minus-estimated days for all delivered orders (negative = early).
+	measure 'Average Days vs Estimate' =
+			IF (
+			    [_Item Filter Active],
+			    CALCULATE (
+			        AVERAGE ( FactOrders[DelayDays] ),
+			        CROSSFILTER ( FactOrderItems[order_id], FactOrders[order_id], BOTH )
+			    ),
+			    AVERAGE ( FactOrders[DelayDays] )
+			)
+		formatString: 0.0
+		displayFolder: 06 Delivery
+		lineageTag: 78f45ba9-750f-5d5e-aeac-532e0dd0c311
+
+	/// Purchase to hand-over to carrier (seller/fulfilment stage).
+	measure 'Average Handling Days' =
+			IF (
+			    [_Item Filter Active],
+			    CALCULATE (
+			        AVERAGE ( FactOrders[HandlingDays] ),
+			        CROSSFILTER ( FactOrderItems[order_id], FactOrders[order_id], BOTH )
+			    ),
+			    AVERAGE ( FactOrders[HandlingDays] )
+			)
+		formatString: 0.0
+		displayFolder: 06 Delivery
+		lineageTag: 3684b05b-1d39-50a2-9690-ac52c87a1557
+
+	/// Carrier hand-over to customer delivery (carrier stage).
+	measure 'Average Transit Days' =
+			IF (
+			    [_Item Filter Active],
+			    CALCULATE (
+			        AVERAGE ( FactOrders[TransitDays] ),
+			        CROSSFILTER ( FactOrderItems[order_id], FactOrders[order_id], BOTH )
+			    ),
+			    AVERAGE ( FactOrders[TransitDays] )
+			)
+		formatString: 0.0
+		displayFolder: 06 Delivery
+		lineageTag: f7dca94b-26f1-5851-89f2-ba97927e1057
+
+	/// Difference between the late rate in the current state/region and the rate for the whole selection.
+	measure 'Late Rate vs Overall (pp)' = [Late Delivery Rate %] - CALCULATE ( [Late Delivery Rate %], ALLSELECTED ( DimGeography ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 06 Delivery
+		lineageTag: 61c150de-261c-54ca-8692-8a860bf74b99
+
+	/// Share of delivered orders by delay bucket.
+	measure 'Delivery Bucket Share %' = DIVIDE ( [Orders with Valid Delivery], CALCULATE ( [Orders with Valid Delivery], ALLSELECTED ( FactOrders[DelayBucket] ) ) )
+		formatString: 0.0%
+		displayFolder: 06 Delivery
+		lineageTag: 74f8b54b-4cd6-5cc8-b66a-254c7b438ee8
+
+	/// Review records (review-to-order links). review_id is not unique in the source.
+	measure 'Total Reviews' =
+			IF (
+			    [_Item Filter Active],
+			    CALCULATE (
+			        COUNTROWS ( FactReviews ),
+			        CROSSFILTER ( FactOrderItems[order_id], FactOrders[order_id], BOTH )
+			    ),
+			    COUNTROWS ( FactReviews )
+			)
+		formatString: #,0
+		displayFolder: 07 Reviews
+		lineageTag: d22d0a7f-dab3-5004-8314-40953497e0ff
+
+	/// Mean review score (1–5).
+	measure 'Average Review Score' =
+			IF (
+			    [_Item Filter Active],
+			    CALCULATE (
+			        AVERAGE ( FactReviews[review_score] ),
+			        CROSSFILTER ( FactOrderItems[order_id], FactOrders[order_id], BOTH )
+			    ),
+			    AVERAGE ( FactReviews[review_score] )
+			)
+		formatString: 0.00
+		displayFolder: 07 Reviews
+		lineageTag: 2b4c85c1-eb1e-573c-bb4f-1871619bf481
+
+	/// Reviews scoring 4 or 5.
+	measure 'Positive Reviews' = CALCULATE ( [Total Reviews], KEEPFILTERS ( FactReviews[review_score] >= 4 ) )
+		formatString: #,0
+		displayFolder: 07 Reviews
+		lineageTag: 836843c8-3f54-5a2a-a8a1-5775d551da9f
+
+	/// Reviews scoring 3.
+	measure 'Neutral Reviews' = CALCULATE ( [Total Reviews], KEEPFILTERS ( FactReviews[review_score] = 3 ) )
+		formatString: #,0
+		displayFolder: 07 Reviews
+		lineageTag: c0344cd2-e8ab-5b46-9c86-d7f52a6bf423
+
+	/// Reviews scoring 1 or 2.
+	measure 'Negative Reviews' = CALCULATE ( [Total Reviews], KEEPFILTERS ( FactReviews[review_score] <= 2 ) )
+		formatString: #,0
+		displayFolder: 07 Reviews
+		lineageTag: 496625e5-d5b0-59e7-8a71-438b41ab5968
+
+	/// Share of reviews scoring 4–5.
+	measure 'Positive Review %' = DIVIDE ( [Positive Reviews], [Total Reviews] )
+		formatString: 0.0%
+		displayFolder: 07 Reviews
+		lineageTag: 14b7e088-027a-5451-bc47-5bab1081971e
+
+	/// Share of reviews scoring 3.
+	measure 'Neutral Review %' = DIVIDE ( [Neutral Reviews], [Total Reviews] )
+		formatString: 0.0%
+		displayFolder: 07 Reviews
+		lineageTag: d31dd379-d899-5ded-babb-6fafb1df02aa
+
+	/// Share of reviews scoring 1–2.
+	measure 'Negative Review %' = DIVIDE ( [Negative Reviews], [Total Reviews] )
+		formatString: 0.0%
+		displayFolder: 07 Reviews
+		lineageTag: 67a28d3d-9fb4-5d79-b367-f7ad41722ad2
+
+	/// Share of reviews by score within the current selection (score distribution).
+	measure 'Review Share %' = DIVIDE ( [Total Reviews], CALCULATE ( [Total Reviews], ALLSELECTED ( FactReviews[review_score] ) ) )
+		formatString: 0.0%
+		displayFolder: 07 Reviews
+		lineageTag: 8d35587b-d289-58ed-976e-ba72a3dc5458
+
+	/// Average score for orders delivered late.
+	measure 'Avg Review Score – Late Orders' = CALCULATE ( [Average Review Score], KEEPFILTERS ( FactOrders[DeliveryPerformance] = "Late" ) )
+		formatString: 0.00
+		displayFolder: 07 Reviews
+		lineageTag: 6e663f44-c82d-5102-8371-4d0b901edc13
+
+	/// Average score for orders delivered on time or early.
+	measure 'Avg Review Score – On-Time Orders' = CALCULATE ( [Average Review Score], KEEPFILTERS ( FactOrders[DeliveryPerformance] = "On time / early" ) )
+		formatString: 0.00
+		displayFolder: 07 Reviews
+		lineageTag: b586ee20-1fe3-547e-8277-431a23c315cf
+
+	/// Difference in average score between on-time and late orders. Association, not proof of cause.
+	measure 'Review Score Gap (On-Time − Late)' = [Avg Review Score – On-Time Orders] - [Avg Review Score – Late Orders]
+		formatString: 0.00
+		displayFolder: 07 Reviews
+		lineageTag: 1208e286-0340-5a6b-bc2b-756e52ceeed0
+
+	/// Share of reviews scoring 1–2 among late orders.
+	measure 'Negative Review % – Late Orders' = CALCULATE ( [Negative Review %], KEEPFILTERS ( FactOrders[DeliveryPerformance] = "Late" ) )
+		formatString: 0.0%
+		displayFolder: 07 Reviews
+		lineageTag: b8a1e87a-19db-533b-b6c3-5fd8c9542782
+
+	/// Share of reviews scoring 1–2 among on-time orders.
+	measure 'Negative Review % – On-Time Orders' = CALCULATE ( [Negative Review %], KEEPFILTERS ( FactOrders[DeliveryPerformance] = "On time / early" ) )
+		formatString: 0.0%
+		displayFolder: 07 Reviews
+		lineageTag: 6bbfa556-6672-522e-9672-51e15305f57f
+
+	/// Share of reviews with a written comment.
+	measure 'Reviews with Comment %' = DIVIDE ( CALCULATE ( [Total Reviews], KEEPFILTERS ( FactReviews[HasComment] = TRUE () ) ), [Total Reviews] )
+		formatString: 0.0%
+		displayFolder: 07 Reviews
+		lineageTag: 566e191c-7ff0-51f0-affa-3a0bdc4bdf3c
+
+	/// Earliest purchase date in the selection.
+	measure 'First Purchase Date' = MIN ( FactOrders[OrderDate] )
+		formatString: dd mmm yyyy
+		displayFolder: 08 Dataset
+		lineageTag: a1cc949d-0613-5475-ae63-221f0198a201
+
+	/// Latest purchase date in the selection.
+	measure 'Last Purchase Date' = MAX ( FactOrders[OrderDate] )
+		formatString: dd mmm yyyy
+		displayFolder: 08 Dataset
+		lineageTag: f80f5436-b323-55ba-a10c-3fb21f6a882b
+
+	/// Number of original CSV files loaded.
+	measure 'Source Files' = COUNTROWS ( SourceInventory )
+		formatString: #,0
+		displayFolder: 08 Dataset
+		lineageTag: 0e09401a-c45c-51a9-ad51-a0b608b5cf84
+
+	/// Total records across the original CSV files.
+	measure 'Source Records' = SUM ( SourceInventory[Records] )
+		formatString: #,0
+		displayFolder: 08 Dataset
+		lineageTag: 693f894a-06d8-5b67-8e42-af5ba0bf369b
+
+	column Dummy
+		dataType: string
+		isHidden
+		lineageTag: b9f5d092-53ac-564b-9bb5-fa60aa8e60cf
+		summarizeBy: none
+		sourceColumn: Dummy
+
+		annotation SummarizationSetBy = Automatic
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Dummy = text], {})
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

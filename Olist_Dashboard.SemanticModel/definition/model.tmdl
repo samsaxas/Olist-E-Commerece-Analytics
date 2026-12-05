@@ -1,0 +1,24 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["DataFolder", "fnReadCsv", "stgGeolocation", "DimGeography", "DimCustomers", "DimSellers", "DimCategory", "DimProducts", "FactOrders", "FactOrderItems", "FactPayments", "FactReviews", "DimDate", "SourceInventory", "_Measures"]
+
+ref table _Measures
+ref table DimGeography
+ref table DimCustomers
+ref table DimSellers
+ref table DimCategory
+ref table DimProducts
+ref table FactOrders
+ref table FactOrderItems
+ref table FactPayments
+ref table FactReviews
+ref table DimDate
+ref table SourceInventory

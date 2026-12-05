@@ -1,0 +1,83 @@
+{
+  "name": "Olist Inspired – Corporate",
+  "dataColors": [
+    "#1A3FD6",
+    "#0FA3A3",
+    "#F2A900",
+    "#7A5AF8",
+    "#E0567A",
+    "#5B6B8C",
+    "#3FB8F0",
+    "#9BC53D",
+    "#B0B8C9",
+    "#0B1F4B"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#1B2333",
+  "tableAccent": "#1A3FD6",
+  "good": "#138A5E",
+  "neutral": "#F2A900",
+  "bad": "#C8372D",
+  "maximum": "#1A3FD6",
+  "center": "#E6EBFA",
+  "minimum": "#FFFFFF",
+  "null": "#D9DEE8",
+  "textClasses": {
+    "callout": { "fontSize": 26, "fontFace": "Segoe UI Semibold", "color": "#0B1F4B" },
+    "title": { "fontSize": 12, "fontFace": "Segoe UI Semibold", "color": "#0B1F4B" },
+    "header": { "fontSize": 11, "fontFace": "Segoe UI Semibold", "color": "#0B1F4B" },
+    "label": { "fontSize": 10, "fontFace": "Segoe UI", "color": "#4A5568" }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "title": [{ "show": true, "fontColor": { "solid": { "color": "#0B1F4B" } }, "fontSize": 12, "fontFamily": "Segoe UI Semibold", "alignment": "left" }],
+        "subTitle": [{ "fontColor": { "solid": { "color": "#5B6B8C" } }, "fontSize": 9, "fontFamily": "Segoe UI" }],
+        "background": [{ "show": true, "color": { "solid": { "color": "#FFFFFF" } }, "transparency": 0 }],
+        "border": [{ "show": false }],
+        "dropShadow": [{ "show": false }],
+        "visualHeader": [{ "show": true, "transparency": 0 }],
+        "padding": [{ "top": 8, "bottom": 8, "left": 10, "right": 10 }],
+        "valueAxis": [{ "gridlineColor": { "solid": { "color": "#E9EDF4" } }, "labelColor": { "solid": { "color": "#5B6B8C" } }, "fontSize": 9 }],
+        "categoryAxis": [{ "labelColor": { "solid": { "color": "#5B6B8C" } }, "fontSize": 9 }],
+        "legend": [{ "labelColor": { "solid": { "color": "#4A5568" } }, "fontSize": 9, "position": "Top" }]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [{ "color": { "solid": { "color": "#F4F6FA" } }, "transparency": 0 }],
+        "outspace": [{ "color": { "solid": { "color": "#E9EDF4" } } }]
+      }
+    },
+    "card": {
+      "*": {
+        "labels": [{ "color": { "solid": { "color": "#0B1F4B" } }, "fontSize": 24, "fontFamily": "Segoe UI Semibold" }],
+        "categoryLabels": [{ "show": true, "color": { "solid": { "color": "#5B6B8C" } }, "fontSize": 9 }]
+      }
+    },
+    "slicer": {
+      "*": {
+        "header": [{ "fontColor": { "solid": { "color": "#0B1F4B" } }, "textSize": 9 }],
+        "items": [{ "fontColor": { "solid": { "color": "#1B2333" } }, "textSize": 9 }]
+      }
+    },
+    "tableEx": {
+      "*": {
+        "columnHeaders": [{ "fontColor": { "solid": { "color": "#FFFFFF" } }, "backColor": { "solid": { "color": "#0B1F4B" } }, "fontSize": 9 }],
+        "values": [{ "fontSize": 9, "backColorSecondary": { "solid": { "color": "#F7F9FC" } } }]
+      }
+    },
+    "pivotTable": {
+      "*": {
+        "columnHeaders": [{ "fontColor": { "solid": { "color": "#FFFFFF" } }, "backColor": { "solid": { "color": "#0B1F4B" } }, "fontSize": 9 }],
+        "rowHeaders": [{ "fontSize": 9 }],
+        "values": [{ "fontSize": 9 }]
+      }
+    },
+    "textbox": {
+      "*": {
+        "background": [{ "show": false }]
+      }
+    }
+  }
+}

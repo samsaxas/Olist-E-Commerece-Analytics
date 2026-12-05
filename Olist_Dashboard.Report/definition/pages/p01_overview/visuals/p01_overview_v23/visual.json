@@ -1,0 +1,120 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "p01_overview_v23",
+  "position": {
+    "x": 192,
+    "y": 370,
+    "z": 2300,
+    "height": 316,
+    "width": 600,
+    "tabOrder": 2300
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceInventory"
+                    }
+                  },
+                  "Property": "File"
+                }
+              },
+              "queryRef": "SourceInventory.File",
+              "nativeQueryRef": "File"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceInventory"
+                    }
+                  },
+                  "Property": "ModelTable"
+                }
+              },
+              "queryRef": "SourceInventory.ModelTable",
+              "nativeQueryRef": "ModelTable"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceInventory"
+                    }
+                  },
+                  "Property": "Records"
+                }
+              },
+              "queryRef": "SourceInventory.Records",
+              "nativeQueryRef": "Records"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceInventory"
+                    }
+                  },
+                  "Property": "Columns"
+                }
+              },
+              "queryRef": "SourceInventory.Columns",
+              "nativeQueryRef": "Columns"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "SourceInventory"
+                  }
+                },
+                "Property": "File"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Dataset inventory (counted at refresh)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

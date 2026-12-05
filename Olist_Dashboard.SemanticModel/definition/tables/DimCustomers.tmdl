@@ -1,0 +1,104 @@
+table DimCustomers
+	lineageTag: 29177485-4cb9-5f8d-9189-4e97ca49be95
+
+	column 'customer_id'
+		dataType: string
+		isHidden
+		lineageTag: ce6ce6b7-6502-5ff8-8d14-ef4536f6659d
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = User
+
+	column 'customer_unique_id'
+		dataType: string
+		lineageTag: 108d69c1-4d96-5d0c-841a-4f92f264a593
+		summarizeBy: none
+		sourceColumn: customer_unique_id
+
+		annotation SummarizationSetBy = User
+
+	column 'customer_zip_code_prefix'
+		dataType: string
+		lineageTag: 87fd2020-86b6-5e52-be94-5dfedb429483
+		summarizeBy: none
+		sourceColumn: customer_zip_code_prefix
+
+		annotation SummarizationSetBy = User
+
+	column 'customer_city'
+		dataType: string
+		lineageTag: fe25bfbb-c856-5779-925d-996c33a62a4c
+		summarizeBy: none
+		sourceColumn: customer_city
+
+		annotation SummarizationSetBy = User
+
+	column 'customer_state'
+		dataType: string
+		isHidden
+		lineageTag: 908fdb97-f265-5b41-9b06-34f8eace103c
+		summarizeBy: none
+		sourceColumn: customer_state
+
+		annotation SummarizationSetBy = User
+
+	column 'CustomerLatitude'
+		dataType: double
+		lineageTag: fa7c2e62-5399-5842-a1d0-6c1ac94896a0
+		dataCategory: Latitude
+		summarizeBy: none
+		sourceColumn: CustomerLatitude
+
+		annotation SummarizationSetBy = User
+
+	column 'CustomerLongitude'
+		dataType: double
+		lineageTag: 6f9d91b9-457d-5b2f-8dc4-31d579666b0a
+		dataCategory: Longitude
+		summarizeBy: none
+		sourceColumn: CustomerLongitude
+
+		annotation SummarizationSetBy = User
+
+	partition DimCustomers = m
+		mode: import
+		source =
+				// Query name: DimCustomers   (Load)
+				// Grain: one row per customer_id (99,441 rows).
+				// IMPORTANT: customer_id is created per ORDER (1:1 with orders). The real person is
+				// customer_unique_id (96,096 distinct). Unique-customer measures therefore count
+				// customer_unique_id, never customer_id.
+				let
+				    Source  = fnReadCsv("olist_customers_dataset.csv"),
+				    Typed   = Table.TransformColumnTypes(
+				                  Source,
+				                  {
+				                      {"customer_id", type text},
+				                      {"customer_unique_id", type text},
+				                      {"customer_zip_code_prefix", type text},
+				                      {"customer_city", type text},
+				                      {"customer_state", type text}
+				                  }
+				              ),
+				    Cleaned = Table.TransformColumns(
+				                  Typed,
+				                  {
+				                      {"customer_id",              Text.Trim, type text},
+				                      {"customer_unique_id",       Text.Trim, type text},
+				                      {"customer_zip_code_prefix", each Text.PadStart(Text.Trim(_), 5, "0"), type text},
+				                      {"customer_city",            each Text.Proper(Text.Trim(_)), type text},
+				                      {"customer_state",           each Text.Upper(Text.Trim(_)), type text}
+				                  }
+				              ),
+				    // Coordinates for optional point maps. 278 customer zip prefixes have no geolocation
+				    // match: coordinates stay null, the customer row is kept (state is always present).
+				    WithGeo   = Table.NestedJoin(Cleaned, {"customer_zip_code_prefix"}, stgGeolocation, {"zip_code_prefix"}, "Geo", JoinKind.LeftOuter),
+				    ExpandGeo = Table.ExpandTableColumn(WithGeo, "Geo", {"Latitude", "Longitude"}, {"CustomerLatitude", "CustomerLongitude"}),
+				    // Key safety check – the table must stay one row per customer_id
+				    KeyUnique = Table.Distinct(ExpandGeo, {"customer_id"})
+				in
+				    KeyUnique
+
+	annotation PBI_ResultType = Table
+

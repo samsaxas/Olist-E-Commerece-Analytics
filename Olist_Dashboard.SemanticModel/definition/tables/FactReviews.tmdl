@@ -1,0 +1,146 @@
+table FactReviews
+	lineageTag: ca998467-5ea9-5d5e-ac47-335f6fdd0a69
+
+	column 'review_id'
+		dataType: string
+		lineageTag: b2c4a88d-32fd-5bcb-b234-4c783b35cad2
+		summarizeBy: none
+		sourceColumn: review_id
+
+		annotation SummarizationSetBy = User
+
+	column 'order_id'
+		dataType: string
+		isHidden
+		lineageTag: ebeca7d3-3e70-5676-9801-ae4f061669ae
+		summarizeBy: none
+		sourceColumn: order_id
+
+		annotation SummarizationSetBy = User
+
+	column 'review_score'
+		dataType: int64
+		formatString: 0
+		lineageTag: c073258c-b10b-5912-bebf-766dccf6ff37
+		summarizeBy: none
+		sourceColumn: review_score
+
+		annotation SummarizationSetBy = User
+
+	column 'review_creation_date'
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 6661a2b8-01d6-519b-ba10-03808ef76ac4
+		summarizeBy: none
+		sourceColumn: review_creation_date
+
+		annotation SummarizationSetBy = User
+
+	column 'review_answer_timestamp'
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 6def5a0b-76a9-53b6-8a41-9f5d75c2fcdd
+		summarizeBy: none
+		sourceColumn: review_answer_timestamp
+
+		annotation SummarizationSetBy = User
+
+	column 'HasComment'
+		dataType: boolean
+		lineageTag: 9d0b0618-b9db-5eaa-a6c7-f03d5a760702
+		summarizeBy: none
+		sourceColumn: HasComment
+
+		annotation SummarizationSetBy = User
+
+	column 'ReviewDate'
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: ab06e2b3-cc2d-5461-970e-ed85797cf0da
+		summarizeBy: none
+		sourceColumn: ReviewDate
+
+		annotation SummarizationSetBy = User
+
+	column 'ResponseHours'
+		dataType: double
+		lineageTag: 7eb891ec-5247-5c2b-bb3a-8768bca83f67
+		summarizeBy: none
+		sourceColumn: ResponseHours
+
+		annotation SummarizationSetBy = User
+
+	column 'ReviewSentiment'
+		dataType: string
+		lineageTag: fe1aa5ad-583e-57ab-b27c-d256bdef5eb4
+		summarizeBy: none
+		sourceColumn: ReviewSentiment
+		sortByColumn: 'ReviewSentimentSort'
+
+		annotation SummarizationSetBy = User
+
+	column 'ReviewSentimentSort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 14b845be-c648-548b-acd6-e63afb6f4383
+		summarizeBy: none
+		sourceColumn: ReviewSentimentSort
+
+		annotation SummarizationSetBy = User
+
+	column 'ReviewKey'
+		dataType: string
+		isHidden
+		lineageTag: 4210e2af-3760-53d8-8b32-88a2b7b21742
+		summarizeBy: none
+		sourceColumn: ReviewKey
+
+		annotation SummarizationSetBy = User
+
+	partition FactReviews = m
+		mode: import
+		source =
+				// Query name: FactReviews   (Load)
+				// Grain: one row per review_id + order_id pair (99,224 rows).
+				// Findings:
+				//  - review_id is NOT unique: 789 review IDs are attached to more than one order.
+				//  - 547 orders carry more than one review; 768 orders have no review.
+				//  - Comment title is empty in 88% of rows and the message in 59%.
+				// Rows are kept as supplied (no de-duplication), because each row is a distinct
+				// review-to-order link. Free-text comments are dropped from the model (no text
+				// analytics in scope); HasComment preserves the information that a comment existed.
+				let
+				    Source = fnReadCsv("olist_order_reviews_dataset.csv"),
+				    Typed  = Table.TransformColumnTypes(
+				                 Source,
+				                 {
+				                     {"review_id", type text},
+				                     {"order_id", type text},
+				                     {"review_score", Int64.Type},
+				                     {"review_comment_title", type text},
+				                     {"review_comment_message", type text},
+				                     {"review_creation_date", type datetime},
+				                     {"review_answer_timestamp", type datetime}
+				                 },
+				                 "en-US"
+				             ),
+				    Clean  = Table.TransformColumns(Typed, {{"review_id", Text.Trim, type text}, {"order_id", Text.Trim, type text}}),
+				    AddHasComment = Table.AddColumn(Clean, "HasComment", each
+				                        [review_comment_message] <> null and Text.Trim([review_comment_message]) <> "", type logical),
+				    AddDate = Table.AddColumn(AddHasComment, "ReviewDate", each DateTime.Date([review_creation_date]), type date),
+				    AddResp = Table.AddColumn(AddDate, "ResponseHours", each
+				                  if [review_answer_timestamp] = null then null
+				                  else Number.Round(Duration.TotalHours([review_answer_timestamp] - [review_creation_date]), 1), type number),
+				    // Thresholds (explicit): Positive = 4–5, Neutral = 3, Negative = 1–2
+				    AddSent = Table.AddColumn(AddResp, "ReviewSentiment", each
+				                  if [review_score] >= 4 then "Positive (4–5)" else if [review_score] = 3 then "Neutral (3)" else "Negative (1–2)", type text),
+				    AddSentSort = Table.AddColumn(AddSent, "ReviewSentimentSort", each
+				                  if [review_score] >= 4 then 1 else if [review_score] = 3 then 2 else 3, Int64.Type),
+				    AddKey  = Table.AddColumn(AddSentSort, "ReviewKey", each [review_id] & "-" & [order_id], type text),
+				    Removed = Table.RemoveColumns(AddKey, {"review_comment_title", "review_comment_message"})
+				in
+				    Removed
+
+	annotation PBI_ResultType = Table
+

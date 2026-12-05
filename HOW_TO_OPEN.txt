@@ -1,0 +1,13 @@
+Olist Dashboard - Power BI Project (PBIP) - data included
+
+1. Extract this zip to C:\ so that you get:
+       C:\Olist_Dashboard\Olist_Dashboard.pbip
+       C:\Olist_Dashboard\Data\  (the 9 Olist CSV files)
+   The model already points to C:\Olist_Dashboard\Data\ - no path editing needed.
+   (Extracted somewhere else? Transform data > Edit parameters > DataFolder = your Data folder path.)
+2. Double-click Olist_Dashboard.pbip (Power BI Desktop, recent version).
+3. File > Options and settings > Options > CURRENT FILE > Privacy > "Ignore the Privacy Levels"
+   (several queries combine two CSV files; otherwise Power Query raises a Formula.Firewall error).
+4. Home > Refresh. First load reads ~125 MB; geolocation (1M rows) is the slowest.
+5. Insert the official Olist logo in the white tile at the top of the sidebar (Insert > Image),
+   then copy-paste it to the same spot on every page.

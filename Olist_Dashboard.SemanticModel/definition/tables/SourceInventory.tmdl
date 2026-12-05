@@ -1,0 +1,87 @@
+table SourceInventory
+	lineageTag: 6f936566-381b-5398-81c1-f4d1666481fc
+
+	column 'SortOrder'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7dcb4e7f-e12c-5920-95aa-e22aa04c3652
+		summarizeBy: none
+		sourceColumn: SortOrder
+
+		annotation SummarizationSetBy = User
+
+	column 'File'
+		dataType: string
+		lineageTag: 02d9f7a4-732f-5430-9b1d-c340d4b2af1d
+		summarizeBy: none
+		sourceColumn: File
+		sortByColumn: 'SortOrder'
+
+		annotation SummarizationSetBy = User
+
+	column 'ModelTable'
+		dataType: string
+		lineageTag: 27b29e0e-872d-55db-9722-a1f2a7e5770f
+		summarizeBy: none
+		sourceColumn: ModelTable
+
+		annotation SummarizationSetBy = User
+
+	column 'Description'
+		dataType: string
+		lineageTag: 39f46925-bb8d-5eb4-aca3-51b9d3256a90
+		summarizeBy: none
+		sourceColumn: Description
+
+		annotation SummarizationSetBy = User
+
+	column 'Records'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 6f62c553-b319-510d-afee-3376d9fba456
+		summarizeBy: none
+		sourceColumn: Records
+
+		annotation SummarizationSetBy = User
+
+	column 'Columns'
+		dataType: int64
+		formatString: 0
+		lineageTag: e17f1db2-37c0-5e9d-8506-450f513e62c2
+		summarizeBy: none
+		sourceColumn: Columns
+
+		annotation SummarizationSetBy = User
+
+	partition SourceInventory = m
+		mode: import
+		source =
+				// Query name: SourceInventory   (Load – used on the Overview page)
+				// Counts records and columns in each ORIGINAL file at refresh time, so the
+				// "number of records and tables" on page 1 always comes from the loaded data.
+				// Expected with the public dataset: 9 files, 1,550,922 records.
+				let
+				    Files = #table(
+				        type table [SortOrder = Int64.Type, File = text, ModelTable = text, Description = text],
+				        {
+				            {1, "olist_orders_dataset.csv",              "FactOrders",     "Order header: status and purchase / approval / carrier / delivery / estimated dates"},
+				            {2, "olist_order_items_dataset.csv",         "FactOrderItems", "One row per unit sold: product, seller, price, freight"},
+				            {3, "olist_order_payments_dataset.csv",      "FactPayments",   "Payment records: method, installments, value"},
+				            {4, "olist_order_reviews_dataset.csv",       "FactReviews",    "Customer satisfaction reviews (score 1–5)"},
+				            {5, "olist_customers_dataset.csv",           "DimCustomers",   "Customer per order + unique person ID, city, state"},
+				            {6, "olist_products_dataset.csv",            "DimProducts",    "Product category, photos, weight and dimensions"},
+				            {7, "olist_sellers_dataset.csv",             "DimSellers",     "Seller city and state"},
+				            {8, "olist_geolocation_dataset.csv",         "stgGeolocation", "Zip prefix to latitude / longitude (staging)"},
+				            {9, "product_category_name_translation.csv", "DimCategory",    "Portuguese to English category names"}
+				        }
+				    ),
+				    AddCounts = Table.AddColumn(Files, "Counts", each
+				                    let t = fnReadCsv([File]) in [Records = Table.RowCount(t), Columns = Table.ColumnCount(t)]),
+				    Expanded  = Table.ExpandRecordColumn(AddCounts, "Counts", {"Records", "Columns"}),
+				    Typed     = Table.TransformColumnTypes(Expanded, {{"Records", Int64.Type}, {"Columns", Int64.Type}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

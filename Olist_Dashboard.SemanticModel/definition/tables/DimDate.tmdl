@@ -1,0 +1,174 @@
+table DimDate
+	lineageTag: 520243d3-63bc-5ff7-8aeb-81da843395e0
+	dataCategory: Time
+
+	column 'Date'
+		dataType: dateTime
+		isKey
+		formatString: dd mmm yyyy
+		lineageTag: 50537b76-7226-5ca1-96df-b3af5b5b723e
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = User
+
+	column 'Year'
+		dataType: int64
+		formatString: 0
+		lineageTag: cdb2d6d3-de33-523f-81af-291c01750cdd
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = User
+
+	column 'Quarter'
+		dataType: string
+		lineageTag: becbc664-74f3-5c6a-bf3e-b24994842e3e
+		summarizeBy: none
+		sourceColumn: Quarter
+
+		annotation SummarizationSetBy = User
+
+	column 'YearQuarter'
+		dataType: string
+		lineageTag: 700ae8b6-8135-5b5e-b417-5d8767379fc5
+		summarizeBy: none
+		sourceColumn: YearQuarter
+
+		annotation SummarizationSetBy = User
+
+	column 'MonthNo'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 281cc72d-0bf2-562a-bb80-80248dac9435
+		summarizeBy: none
+		sourceColumn: MonthNo
+
+		annotation SummarizationSetBy = User
+
+	column 'MonthName'
+		dataType: string
+		lineageTag: 388ef428-8ce1-5742-ab9a-02fead0d9011
+		summarizeBy: none
+		sourceColumn: MonthName
+		sortByColumn: 'MonthNo'
+
+		annotation SummarizationSetBy = User
+
+	column 'YearMonth'
+		dataType: string
+		lineageTag: 17ea1abf-bb06-5148-bffe-4e4d88495242
+		summarizeBy: none
+		sourceColumn: YearMonth
+
+		annotation SummarizationSetBy = User
+
+	column 'YearMonthLabel'
+		dataType: string
+		lineageTag: 04a5660d-9e62-5ae2-8269-9e4f4382b5ea
+		summarizeBy: none
+		sourceColumn: YearMonthLabel
+		sortByColumn: 'YearMonthSort'
+
+		annotation SummarizationSetBy = User
+
+	column 'YearMonthSort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: ed79d47f-8de1-5084-9275-0acb20946206
+		summarizeBy: none
+		sourceColumn: YearMonthSort
+
+		annotation SummarizationSetBy = User
+
+	column 'MonthStart'
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 425a7bb3-7547-5ee3-b18e-5dc2e91b1158
+		summarizeBy: none
+		sourceColumn: MonthStart
+
+		annotation SummarizationSetBy = User
+
+	column 'WeekdayNo'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: ba84e4df-c3b1-5cd1-8a78-1e41804d5a87
+		summarizeBy: none
+		sourceColumn: WeekdayNo
+
+		annotation SummarizationSetBy = User
+
+	column 'WeekdayName'
+		dataType: string
+		lineageTag: 24d15031-39c7-5069-87d4-4b2cc144d94b
+		summarizeBy: none
+		sourceColumn: WeekdayName
+		sortByColumn: 'WeekdayNo'
+
+		annotation SummarizationSetBy = User
+
+	column 'WeekdayShort'
+		dataType: string
+		lineageTag: 88ee3232-e7cd-5bf5-a14a-17dfc1942ca5
+		summarizeBy: none
+		sourceColumn: WeekdayShort
+		sortByColumn: 'WeekdayNo'
+
+		annotation SummarizationSetBy = User
+
+	column 'IsWeekend'
+		dataType: boolean
+		lineageTag: cfa48097-fd39-5b8b-a7ad-d809f6d46669
+		summarizeBy: none
+		sourceColumn: IsWeekend
+
+		annotation SummarizationSetBy = User
+
+	column 'AnalysisWindowFlag'
+		dataType: int64
+		formatString: 0
+		lineageTag: e3082767-8d03-58d9-a2ea-281104be82ed
+		summarizeBy: none
+		sourceColumn: AnalysisWindowFlag
+
+		annotation SummarizationSetBy = User
+
+	partition DimDate = m
+		mode: import
+		source =
+				// Query name: DimDate   (Load, then Table tools > Mark as date table > Date)
+				// Grain: one row per calendar day, 2016-01-01 to 2018-12-31 (full years, required for
+				// time intelligence).
+				// Data coverage: purchases run 2016-09-04 to 2018-10-17, but Sep–Dec 2016 (329 orders)
+				// and Sep–Oct 2018 (20 orders) are clearly incomplete collection periods.
+				// AnalysisWindowFlag = 1 for Jan 2017 – Aug 2018: the 20 complete months used for trend
+				// charts, month-over-month and year-over-year comparisons.
+				let
+				    StartDate = #date(2016, 1, 1),
+				    EndDate   = #date(2018, 12, 31),
+				    Dates     = List.Dates(StartDate, Duration.Days(EndDate - StartDate) + 1, #duration(1, 0, 0, 0)),
+				    T         = Table.FromList(Dates, Splitter.SplitByNothing(), type table [Date = date]),
+				    AddYear   = Table.AddColumn(T, "Year", each Date.Year([Date]), Int64.Type),
+				    AddQ      = Table.AddColumn(AddYear, "Quarter", each "Q" & Text.From(Date.QuarterOfYear([Date])), type text),
+				    AddYQ     = Table.AddColumn(AddQ, "YearQuarter", each Text.From(Date.Year([Date])) & "-Q" & Text.From(Date.QuarterOfYear([Date])), type text),
+				    AddMNo    = Table.AddColumn(AddYQ, "MonthNo", each Date.Month([Date]), Int64.Type),
+				    AddMName  = Table.AddColumn(AddMNo, "MonthName", each Date.ToText([Date], "MMM", "en-US"), type text),
+				    AddYM     = Table.AddColumn(AddMName, "YearMonth", each Date.ToText([Date], "yyyy-MM", "en-US"), type text),
+				    AddYMLbl  = Table.AddColumn(AddYM, "YearMonthLabel", each Date.ToText([Date], "MMM yyyy", "en-US"), type text),
+				    AddYMSort = Table.AddColumn(AddYMLbl, "YearMonthSort", each Date.Year([Date]) * 100 + Date.Month([Date]), Int64.Type),
+				    AddMStart = Table.AddColumn(AddYMSort, "MonthStart", each Date.StartOfMonth([Date]), type date),
+				    AddWdNo   = Table.AddColumn(AddMStart, "WeekdayNo", each Date.DayOfWeek([Date], Day.Monday) + 1, Int64.Type),
+				    AddWdName = Table.AddColumn(AddWdNo, "WeekdayName", each Date.DayOfWeekName([Date], "en-US"), type text),
+				    AddWdShort = Table.AddColumn(AddWdName, "WeekdayShort", each Text.Start(Date.DayOfWeekName([Date], "en-US"), 3), type text),
+				    AddIsWeekend = Table.AddColumn(AddWdShort, "IsWeekend", each Date.DayOfWeek([Date], Day.Monday) >= 5, type logical),
+				    AddWindow = Table.AddColumn(AddIsWeekend, "AnalysisWindowFlag", each
+				                    if [Date] >= #date(2017, 1, 1) and [Date] <= #date(2018, 8, 31) then 1 else 0, Int64.Type)
+				in
+				    AddWindow
+
+	annotation PBI_ResultType = Table
+

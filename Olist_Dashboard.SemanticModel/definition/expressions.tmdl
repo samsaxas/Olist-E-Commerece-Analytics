@@ -1,0 +1,75 @@
+expression DataFolder = "C:\Olist_Dashboard\Data\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: fce00c43-b135-5431-9cfc-3fa2474ac4e9
+
+	annotation PBI_ResultType = Text
+
+expression fnReadCsv =
+		// Query name: fnReadCsv   (Disable load)
+		// Reads one Olist CSV by file name.
+		//  - UTF-8 (65001) so Portuguese characters survive.
+		//  - QuoteStyle.Csv because review comments contain line breaks inside quotes
+		//    (without it the reviews file splits into extra, broken rows).
+		//  - Empty strings become null so that typed columns get real blanks, not errors.
+		(fileName as text) as table =>
+		let
+		    Folder   = Text.TrimEnd(DataFolder, "\") & "\",
+		    Source   = Csv.Document(
+		                   File.Contents(Folder & fileName),
+		                   [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+		               ),
+		    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+		    BlankToNull = Table.ReplaceValue(Promoted, "", null, Replacer.ReplaceValue, Table.ColumnNames(Promoted))
+		in
+		    BlankToNull
+	lineageTag: 8c2b8dd9-0755-562c-8c3f-4bd951d764bc
+
+	annotation PBI_ResultType = Function
+
+expression stgGeolocation =
+		// Query name: stgGeolocation   (Disable load – staging only)
+		// Source: olist_geolocation_dataset.csv – 1,000,163 rows but only 19,015 distinct zip prefixes.
+		// Findings from profiling (documented, not hidden):
+		//  - 261,831 rows are exact duplicates; most prefixes have many lat/lng points.
+		//  - 42 rows have coordinates outside Brazil (e.g. latitude 45, longitude 121).
+		//  - 8 prefixes appear under more than one state.
+		// Treatment: keep points inside Brazil's bounding box, then collapse to ONE row per
+		// zip prefix (average lat/lng). This makes the join to customers/sellers many-to-one,
+		// so it can never multiply customer or seller rows. The source file itself is untouched.
+		let
+		    Source  = fnReadCsv("olist_geolocation_dataset.csv"),
+		    Typed   = Table.TransformColumnTypes(
+		                  Source,
+		                  {
+		                      {"geolocation_zip_code_prefix", type text},
+		                      {"geolocation_lat", type number},
+		                      {"geolocation_lng", type number},
+		                      {"geolocation_city", type text},
+		                      {"geolocation_state", type text}
+		                  },
+		                  "en-US"
+		              ),
+		    ZipPadded = Table.TransformColumns(
+		                  Typed,
+		                  {{"geolocation_zip_code_prefix", each Text.PadStart(Text.Trim(_), 5, "0"), type text}}
+		              ),
+		    InBrazil = Table.SelectRows(
+		                  ZipPadded,
+		                  each [geolocation_lat] >= -33.75 and [geolocation_lat] <= 5.27
+		                   and [geolocation_lng] >= -73.99 and [geolocation_lng] <= -34.79
+		              ),
+		    Grouped = Table.Group(
+		                  InBrazil,
+		                  {"geolocation_zip_code_prefix"},
+		                  {
+		                      {"Latitude",    each List.Average([geolocation_lat]), type number},
+		                      {"Longitude",   each List.Average([geolocation_lng]), type number},
+		                      {"GeoRowCount", each Table.RowCount(_), Int64.Type}
+		                  }
+		              ),
+		    Renamed = Table.RenameColumns(Grouped, {{"geolocation_zip_code_prefix", "zip_code_prefix"}})
+		in
+		    Renamed
+	lineageTag: a7ced73a-0e8b-5d13-91d7-db07f50e3d88
+
+	annotation PBI_ResultType = Table
+

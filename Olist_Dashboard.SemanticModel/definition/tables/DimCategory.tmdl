@@ -1,0 +1,73 @@
+table DimCategory
+	lineageTag: 3556f443-d653-5f0b-9138-51cd185e492d
+
+	column 'CategoryKey'
+		dataType: string
+		lineageTag: 513779e4-0659-59da-b4dc-d922a9b9b690
+		summarizeBy: none
+		sourceColumn: CategoryKey
+
+		annotation SummarizationSetBy = User
+
+	column 'CategoryEnglishKey'
+		dataType: string
+		isHidden
+		lineageTag: 2c5e7993-f70a-58fd-b11b-3dbae46d255a
+		summarizeBy: none
+		sourceColumn: CategoryEnglishKey
+
+		annotation SummarizationSetBy = User
+
+	column 'Category'
+		dataType: string
+		lineageTag: fced7620-a2a6-5ba2-9378-702687816ac3
+		summarizeBy: none
+		sourceColumn: Category
+
+		annotation SummarizationSetBy = User
+
+	partition DimCategory = m
+		mode: import
+		source =
+				// Query name: DimCategory   (Load)
+				// Grain: one row per Portuguese category key (74 rows = 71 translated + 2 untranslated + "not specified").
+				// Findings:
+				//  - 2 categories used in the products file are missing from the translation file:
+				//    pc_gamer, portateis_cozinha_e_preparadores_de_alimentos. Translations are added below.
+				//  - 610 products have no category. They map to "(not specified)" -> "Uncategorized"
+				//    instead of being dropped, so their sales still count in totals.
+				//  - The English file has spelling errors (costruction, fashio_female, home_confort); fixed here.
+				let
+				    Source  = fnReadCsv("product_category_name_translation.csv"),
+				    Typed   = Table.TransformColumnTypes(Source, {{"product_category_name", type text}, {"product_category_name_english", type text}}),
+				    Trimmed = Table.TransformColumns(
+				                  Typed,
+				                  {
+				                      {"product_category_name",         each Text.Lower(Text.Trim(_)), type text},
+				                      {"product_category_name_english", each Text.Lower(Text.Trim(_)), type text}
+				                  }
+				              ),
+				    Missing = #table(
+				                  type table [product_category_name = text, product_category_name_english = text],
+				                  {
+				                      {"pc_gamer", "pc_gamer"},
+				                      {"portateis_cozinha_e_preparadores_de_alimentos", "portable_kitchen_food_preparers"},
+				                      {"(not specified)", "uncategorized"}
+				                  }
+				              ),
+				    Combined = Table.Combine({Trimmed, Missing}),
+				    KeyUnique = Table.Distinct(Combined, {"product_category_name"}),
+				    Fixes    = {{"costruction", "construction"}, {"fashio_female", "fashion_female"}, {"home_confort", "home_comfort"}},
+				    Fixed    = Table.TransformColumns(
+				                  KeyUnique,
+				                  {{"product_category_name_english",
+				                    each List.Accumulate(Fixes, _, (state, pair) => Text.Replace(state, pair{0}, pair{1})),
+				                    type text}}
+				              ),
+				    AddName  = Table.AddColumn(Fixed, "Category", each Text.Proper(Text.Replace([product_category_name_english], "_", " ")), type text),
+				    Final    = Table.RenameColumns(AddName, {{"product_category_name", "CategoryKey"}, {"product_category_name_english", "CategoryEnglishKey"}})
+				in
+				    Final
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,124 @@
+table DimProducts
+	lineageTag: 38015400-2a35-5f96-9b4e-ebdd9cafa69f
+
+	column 'product_id'
+		dataType: string
+		isHidden
+		lineageTag: db37d352-687d-537e-adc9-14335cd62486
+		summarizeBy: none
+		sourceColumn: product_id
+
+		annotation SummarizationSetBy = User
+
+	column 'CategoryKey'
+		dataType: string
+		isHidden
+		lineageTag: 01d3ac07-f81a-57da-ba83-3615267eb9a4
+		summarizeBy: none
+		sourceColumn: CategoryKey
+
+		annotation SummarizationSetBy = User
+
+	column 'product_photos_qty'
+		dataType: int64
+		formatString: 0
+		lineageTag: 7c424ed0-e13f-5e13-ba40-f1860f9f9ff0
+		summarizeBy: none
+		sourceColumn: product_photos_qty
+
+		annotation SummarizationSetBy = User
+
+	column 'product_weight_g'
+		dataType: int64
+		formatString: 0
+		lineageTag: 056be4c8-776b-502a-b070-93045407becc
+		summarizeBy: none
+		sourceColumn: product_weight_g
+
+		annotation SummarizationSetBy = User
+
+	column 'product_length_cm'
+		dataType: int64
+		formatString: 0
+		lineageTag: 91c330ad-18f4-54ef-a4e5-d5228b858bf4
+		summarizeBy: none
+		sourceColumn: product_length_cm
+
+		annotation SummarizationSetBy = User
+
+	column 'product_height_cm'
+		dataType: int64
+		formatString: 0
+		lineageTag: b4a3f773-be06-5edc-a35c-b04529b9435b
+		summarizeBy: none
+		sourceColumn: product_height_cm
+
+		annotation SummarizationSetBy = User
+
+	column 'product_width_cm'
+		dataType: int64
+		formatString: 0
+		lineageTag: 75608f5b-5c06-5862-b70a-478312b1cf39
+		summarizeBy: none
+		sourceColumn: product_width_cm
+
+		annotation SummarizationSetBy = User
+
+	column 'ProductCode'
+		dataType: string
+		lineageTag: a887067e-ccff-51da-8928-a1fc73af78d3
+		summarizeBy: none
+		sourceColumn: ProductCode
+
+		annotation SummarizationSetBy = User
+
+	partition DimProducts = m
+		mode: import
+		source =
+				// Query name: DimProducts   (Load)
+				// Grain: one row per product_id (32,951 rows).
+				// Findings:
+				//  - Source columns are misspelled ("lenght") – renamed.
+				//  - 610 products have no category / name length / description length / photo count.
+				//    Category becomes "(not specified)"; numeric gaps stay null (not zero) so averages are not distorted.
+				//  - 2 products have no weight/dimensions – kept as null.
+				//  - Product NAMES are not in the dataset (only IDs). ProductCode (first 8 characters,
+				//    verified unique) is used as a readable label. This is a dataset limitation.
+				let
+				    Source  = fnReadCsv("olist_products_dataset.csv"),
+				    Renamed = Table.RenameColumns(
+				                  Source,
+				                  {{"product_name_lenght", "product_name_length"}, {"product_description_lenght", "product_description_length"}}
+				              ),
+				    Typed   = Table.TransformColumnTypes(
+				                  Renamed,
+				                  {
+				                      {"product_id", type text},
+				                      {"product_category_name", type text},
+				                      {"product_name_length", Int64.Type},
+				                      {"product_description_length", Int64.Type},
+				                      {"product_photos_qty", Int64.Type},
+				                      {"product_weight_g", Int64.Type},
+				                      {"product_length_cm", Int64.Type},
+				                      {"product_height_cm", Int64.Type},
+				                      {"product_width_cm", Int64.Type}
+				                  },
+				                  "en-US"
+				              ),
+				    CleanCat = Table.TransformColumns(
+				                  Typed,
+				                  {
+				                      {"product_id", Text.Trim, type text},
+				                      {"product_category_name", each if _ = null or Text.Trim(_) = "" then "(not specified)" else Text.Lower(Text.Trim(_)), type text}
+				                  }
+				              ),
+				    AddCode  = Table.AddColumn(CleanCat, "ProductCode", each Text.Start([product_id], 8), type text),
+				    // Name/description length are listing-quality attributes not used in this report
+				    Removed  = Table.RemoveColumns(AddCode, {"product_name_length", "product_description_length"}),
+				    Final    = Table.RenameColumns(Removed, {{"product_category_name", "CategoryKey"}}),
+				    KeyUnique = Table.Distinct(Final, {"product_id"})
+				in
+				    KeyUnique
+
+	annotation PBI_ResultType = Table
+

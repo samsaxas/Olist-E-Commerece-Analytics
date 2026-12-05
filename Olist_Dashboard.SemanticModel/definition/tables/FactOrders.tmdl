@@ -1,0 +1,400 @@
+table FactOrders
+	lineageTag: 55921dc5-3214-5c09-813c-8616ec3264c5
+
+	column 'order_id'
+		dataType: string
+		lineageTag: adf72cbd-acb9-5db5-8915-18dd5e8fb8c5
+		summarizeBy: none
+		sourceColumn: order_id
+
+		annotation SummarizationSetBy = User
+
+	column 'customer_id'
+		dataType: string
+		isHidden
+		lineageTag: 26d68524-ec3e-5a02-8b9f-210da63f4c2e
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = User
+
+	column 'customer_unique_id'
+		dataType: string
+		lineageTag: 0a9a42e4-c062-5838-803f-4362303069f4
+		summarizeBy: none
+		sourceColumn: customer_unique_id
+
+		annotation SummarizationSetBy = User
+
+	column 'order_status'
+		dataType: string
+		lineageTag: 138efa04-a5eb-558a-8e36-7b506f9d13a5
+		summarizeBy: none
+		sourceColumn: order_status
+
+		annotation SummarizationSetBy = User
+
+	column 'OrderStatus'
+		dataType: string
+		lineageTag: 813fb75a-852b-526e-8c64-2b4ed496b86e
+		summarizeBy: none
+		sourceColumn: OrderStatus
+
+		annotation SummarizationSetBy = User
+
+	column 'StatusGroup'
+		dataType: string
+		lineageTag: 723c377a-038d-5127-8f4a-533ad606dd99
+		summarizeBy: none
+		sourceColumn: StatusGroup
+
+		annotation SummarizationSetBy = User
+
+	column 'order_purchase_timestamp'
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 1888c545-a998-5e60-97f9-5eefb1090d03
+		summarizeBy: none
+		sourceColumn: order_purchase_timestamp
+
+		annotation SummarizationSetBy = User
+
+	column 'order_approved_at'
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 8180f61b-1193-5f10-b4de-efd0483aec0a
+		summarizeBy: none
+		sourceColumn: order_approved_at
+
+		annotation SummarizationSetBy = User
+
+	column 'order_delivered_carrier_date'
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 5a899307-a11b-5f0e-b540-4801d31324c3
+		summarizeBy: none
+		sourceColumn: order_delivered_carrier_date
+
+		annotation SummarizationSetBy = User
+
+	column 'order_delivered_customer_date'
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 4e1bbb91-32cd-593c-ae72-c7443d2f203c
+		summarizeBy: none
+		sourceColumn: order_delivered_customer_date
+
+		annotation SummarizationSetBy = User
+
+	column 'order_estimated_delivery_date'
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: fac61ece-1b61-5af7-b1a6-0f2a46453a9a
+		summarizeBy: none
+		sourceColumn: order_estimated_delivery_date
+
+		annotation SummarizationSetBy = User
+
+	column 'OrderDate'
+		dataType: dateTime
+		isHidden
+		formatString: dd mmm yyyy
+		lineageTag: 41465dce-f877-566f-806f-78dc06f72f73
+		summarizeBy: none
+		sourceColumn: OrderDate
+
+		annotation SummarizationSetBy = User
+
+	column 'PurchaseHour'
+		dataType: int64
+		formatString: 0
+		lineageTag: a75f5fec-80aa-5e72-aaba-0884230d7add
+		summarizeBy: none
+		sourceColumn: PurchaseHour
+
+		annotation SummarizationSetBy = User
+
+	column 'CustomerOrderSeq'
+		dataType: int64
+		formatString: 0
+		lineageTag: 89180499-64c3-5819-83d1-1b04a0d8f28d
+		summarizeBy: none
+		sourceColumn: CustomerOrderSeq
+
+		annotation SummarizationSetBy = User
+
+	column 'CustomerTotalOrders'
+		dataType: int64
+		formatString: 0
+		lineageTag: b6652179-16b7-58e0-b65b-700d5d71f5dd
+		summarizeBy: none
+		sourceColumn: CustomerTotalOrders
+
+		annotation SummarizationSetBy = User
+
+	column 'IsFirstPurchase'
+		dataType: boolean
+		lineageTag: fd2b1fe7-65e7-5fab-8a5a-667a2d5f6257
+		summarizeBy: none
+		sourceColumn: IsFirstPurchase
+
+		annotation SummarizationSetBy = User
+
+	column 'PurchaseType'
+		dataType: string
+		lineageTag: cbe82216-6a09-50eb-a742-fd36aa943976
+		summarizeBy: none
+		sourceColumn: PurchaseType
+
+		annotation SummarizationSetBy = User
+
+	column 'CustomerOrderBucket'
+		dataType: string
+		lineageTag: 83b8ca43-20ec-59f6-8218-ba9a2e1068c6
+		summarizeBy: none
+		sourceColumn: CustomerOrderBucket
+		sortByColumn: 'CustomerOrderBucketSort'
+
+		annotation SummarizationSetBy = User
+
+	column 'CustomerOrderBucketSort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 63e676d7-f103-5108-811f-b3b354d14d45
+		summarizeBy: none
+		sourceColumn: CustomerOrderBucketSort
+
+		annotation SummarizationSetBy = User
+
+	column 'HasValidDelivery'
+		dataType: boolean
+		lineageTag: 7e147fed-c26f-5a4d-9906-26691dc7ecc5
+		summarizeBy: none
+		sourceColumn: HasValidDelivery
+
+		annotation SummarizationSetBy = User
+
+	column 'DeliveryDays'
+		dataType: double
+		lineageTag: 11f9214c-8b4a-5d8a-9077-3f788a6a9ee6
+		summarizeBy: none
+		sourceColumn: DeliveryDays
+
+		annotation SummarizationSetBy = User
+
+	column 'EstimatedDeliveryDays'
+		dataType: double
+		lineageTag: ac516194-2111-55d4-bb49-e0488d239571
+		summarizeBy: none
+		sourceColumn: EstimatedDeliveryDays
+
+		annotation SummarizationSetBy = User
+
+	column 'DelayDays'
+		dataType: int64
+		formatString: 0
+		lineageTag: 9217ff02-548a-54c2-8045-41d8fbb521c4
+		summarizeBy: none
+		sourceColumn: DelayDays
+
+		annotation SummarizationSetBy = User
+
+	column 'HandlingDays'
+		dataType: double
+		lineageTag: 02983553-27c2-5312-a8a2-23093861aa5d
+		summarizeBy: none
+		sourceColumn: HandlingDays
+
+		annotation SummarizationSetBy = User
+
+	column 'TransitDays'
+		dataType: double
+		lineageTag: 858591e3-0805-5a50-bd67-c731912da730
+		summarizeBy: none
+		sourceColumn: TransitDays
+
+		annotation SummarizationSetBy = User
+
+	column 'DeliveryPerformance'
+		dataType: string
+		lineageTag: 8dd7d85d-6c15-5ed5-81aa-fcec913bcd7c
+		summarizeBy: none
+		sourceColumn: DeliveryPerformance
+
+		annotation SummarizationSetBy = User
+
+	column 'DelayBucket'
+		dataType: string
+		lineageTag: acc9fba3-2d5c-5cac-95f1-c48cfe3fc3ff
+		summarizeBy: none
+		sourceColumn: DelayBucket
+		sortByColumn: 'DelayBucketSort'
+
+		annotation SummarizationSetBy = User
+
+	column 'DelayBucketSort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 93ff6f77-91ac-5399-85e1-d840cd9fe1c9
+		summarizeBy: none
+		sourceColumn: DelayBucketSort
+
+		annotation SummarizationSetBy = User
+
+	column 'DQ_DeliveredWithoutDate'
+		dataType: boolean
+		lineageTag: a0a1e4b0-3bfa-58ed-ba5b-5bb09be389e5
+		summarizeBy: none
+		sourceColumn: DQ_DeliveredWithoutDate
+
+		annotation SummarizationSetBy = User
+
+	column 'DQ_DateWithoutDeliveredStatus'
+		dataType: boolean
+		lineageTag: e9bffef8-9eba-5d77-87a4-8441583d4440
+		summarizeBy: none
+		sourceColumn: DQ_DateWithoutDeliveredStatus
+
+		annotation SummarizationSetBy = User
+
+	column 'DQ_TimestampSequenceIssue'
+		dataType: boolean
+		lineageTag: d6796a69-4c0a-5d5d-addf-4786bfae6429
+		summarizeBy: none
+		sourceColumn: DQ_TimestampSequenceIssue
+
+		annotation SummarizationSetBy = User
+
+	partition FactOrders = m
+		mode: import
+		source =
+				// Query name: FactOrders   (Load)
+				// Grain: one row per order_id (99,441 rows). Acts as the "order header" fact.
+				// Findings:
+				//  - Status mix: delivered 96,478 | shipped 1,107 | canceled 625 | unavailable 609 |
+				//    invoiced 314 | processing 301 | created 5 | approved 2.
+				//  - 8 orders are "delivered" but have no customer delivery date; 6 orders have a
+				//    delivery date but a non-delivered status. Neither group is used in delivery KPIs
+				//    (rule: status = delivered AND delivery date present). They are flagged, not deleted.
+				//  - 165 orders have carrier date before purchase and 23 have delivery before carrier
+				//    hand-off (timestamp-sequence issues). Kept, flagged in DQ_TimestampSequenceIssue.
+				//  - 276 customers placed 2+ orders with the identical timestamp, so first-purchase
+				//    logic breaks ties on order_id to give exactly one first order per customer.
+				let
+				    Source = fnReadCsv("olist_orders_dataset.csv"),
+				    Typed  = Table.TransformColumnTypes(
+				                 Source,
+				                 {
+				                     {"order_id", type text},
+				                     {"customer_id", type text},
+				                     {"order_status", type text},
+				                     {"order_purchase_timestamp", type datetime},
+				                     {"order_approved_at", type datetime},
+				                     {"order_delivered_carrier_date", type datetime},
+				                     {"order_delivered_customer_date", type datetime},
+				                     {"order_estimated_delivery_date", type datetime}
+				                 },
+				                 "en-US"
+				             ),
+				    Clean  = Table.TransformColumns(
+				                 Typed,
+				                 {{"order_id", Text.Trim, type text}, {"customer_id", Text.Trim, type text}, {"order_status", each Text.Lower(Text.Trim(_)), type text}}
+				             ),
+				    // ---------- Status labels ----------
+				    AddStatusLabel = Table.AddColumn(Clean, "OrderStatus", each
+				                        if [order_status] = "canceled" then "Cancelled" else Text.Proper([order_status]), type text),
+				    AddStatusGroup = Table.AddColumn(AddStatusLabel, "StatusGroup", each
+				                        if [order_status] = "delivered" then "Delivered"
+				                        else if [order_status] = "shipped" then "In transit"
+				                        else if [order_status] = "canceled" then "Cancelled"
+				                        else if [order_status] = "unavailable" then "Unavailable"
+				                        else "Pending (created/approved/invoiced/processing)", type text),
+				    // ---------- Customer person key ----------
+				    WithCust   = Table.NestedJoin(AddStatusGroup, {"customer_id"}, DimCustomers, {"customer_id"}, "Cust", JoinKind.LeftOuter),
+				    ExpandCust = Table.ExpandTableColumn(WithCust, "Cust", {"customer_unique_id"}, {"customer_unique_id"}),
+				    // ---------- Date parts ----------
+				    AddOrderDate = Table.AddColumn(ExpandCust, "OrderDate", each DateTime.Date([order_purchase_timestamp]), type date),
+				    AddHour      = Table.AddColumn(AddOrderDate, "PurchaseHour", each Time.Hour([order_purchase_timestamp]), Int64.Type),
+				    // ---------- Customer order sequence (first vs repeat purchase) ----------
+				    Grouped = Table.Group(
+				                  AddHour,
+				                  {"customer_unique_id"},
+				                  {
+				                      {"Orders", each Table.AddIndexColumn(
+				                                          Table.Sort(_, {{"order_purchase_timestamp", Order.Ascending}, {"order_id", Order.Ascending}}),
+				                                          "CustomerOrderSeq", 1, 1, Int64.Type), type table},
+				                      {"CustomerTotalOrders", each Table.RowCount(_), Int64.Type}
+				                  }
+				              ),
+				    ExpandOrders = Table.ExpandTableColumn(
+				                  Grouped, "Orders",
+				                  List.RemoveItems(Table.ColumnNames(AddHour), {"customer_unique_id"}) & {"CustomerOrderSeq"}
+				              ),
+				    AddFirst  = Table.AddColumn(ExpandOrders, "IsFirstPurchase", each [CustomerOrderSeq] = 1, type logical),
+				    AddCType  = Table.AddColumn(AddFirst, "PurchaseType", each if [CustomerOrderSeq] = 1 then "First purchase" else "Repeat purchase", type text),
+				    AddBucket = Table.AddColumn(AddCType, "CustomerOrderBucket", each
+				                    if [CustomerTotalOrders] = 1 then "1 order"
+				                    else if [CustomerTotalOrders] = 2 then "2 orders"
+				                    else if [CustomerTotalOrders] = 3 then "3 orders"
+				                    else "4+ orders", type text),
+				    AddBucketSort = Table.AddColumn(AddBucket, "CustomerOrderBucketSort", each List.Min({[CustomerTotalOrders], 4}), Int64.Type),
+				    // ---------- Delivery metrics (only status = delivered AND a delivery date exists) ----------
+				    AddValid = Table.AddColumn(AddBucketSort, "HasValidDelivery", each
+				                    [order_status] = "delivered" and [order_delivered_customer_date] <> null, type logical),
+				    AddDays  = Table.AddColumn(AddValid, "DeliveryDays", each
+				                    if [HasValidDelivery] then Number.Round(Duration.TotalDays([order_delivered_customer_date] - [order_purchase_timestamp]), 2) else null, type number),
+				    AddEst   = Table.AddColumn(AddDays, "EstimatedDeliveryDays", each
+				                    if [HasValidDelivery] then Number.Round(Duration.TotalDays([order_estimated_delivery_date] - [order_purchase_timestamp]), 2) else null, type number),
+				    // Calendar-day difference: positive = delivered after the estimated date (late)
+				    AddDelay = Table.AddColumn(AddEst, "DelayDays", each
+				                    if [HasValidDelivery] then Duration.Days(DateTime.Date([order_delivered_customer_date]) - DateTime.Date([order_estimated_delivery_date])) else null, Int64.Type),
+				    AddHandling = Table.AddColumn(AddDelay, "HandlingDays", each
+				                    if [HasValidDelivery] and [order_delivered_carrier_date] <> null
+				                    then Number.Round(Duration.TotalDays([order_delivered_carrier_date] - [order_purchase_timestamp]), 2) else null, type number),
+				    AddTransit  = Table.AddColumn(AddHandling, "TransitDays", each
+				                    if [HasValidDelivery] and [order_delivered_carrier_date] <> null
+				                    then Number.Round(Duration.TotalDays([order_delivered_customer_date] - [order_delivered_carrier_date]), 2) else null, type number),
+				    AddPerf  = Table.AddColumn(AddTransit, "DeliveryPerformance", each
+				                    if not [HasValidDelivery] then "Not delivered"
+				                    else if [DelayDays] > 0 then "Late" else "On time / early", type text),
+				    AddBand  = Table.AddColumn(AddPerf, "DelayBucket", each
+				                    if not [HasValidDelivery] then "Not delivered"
+				                    else if [DelayDays] <= -8 then "8+ days early"
+				                    else if [DelayDays] <= -1 then "1–7 days early"
+				                    else if [DelayDays] = 0  then "On estimated day"
+				                    else if [DelayDays] <= 7 then "1–7 days late"
+				                    else "8+ days late", type text),
+				    AddBandSort = Table.AddColumn(AddBand, "DelayBucketSort", each
+				                    if not [HasValidDelivery] then 9
+				                    else if [DelayDays] <= -8 then 1
+				                    else if [DelayDays] <= -1 then 2
+				                    else if [DelayDays] = 0  then 3
+				                    else if [DelayDays] <= 7 then 4
+				                    else 5, Int64.Type),
+				    // ---------- Data-quality flags ----------
+				    AddDQ1 = Table.AddColumn(AddBandSort, "DQ_DeliveredWithoutDate", each
+				                    [order_status] = "delivered" and [order_delivered_customer_date] = null, type logical),
+				    AddDQ2 = Table.AddColumn(AddDQ1, "DQ_DateWithoutDeliveredStatus", each
+				                    [order_status] <> "delivered" and [order_delivered_customer_date] <> null, type logical),
+				    AddDQ3 = Table.AddColumn(AddDQ2, "DQ_TimestampSequenceIssue", each
+				                    ([HandlingDays] <> null and [HandlingDays] < 0) or ([TransitDays] <> null and [TransitDays] < 0), type logical),
+				    // Re-apply types lost by the group/expand step
+				    FinalTypes = Table.TransformColumnTypes(
+				                  AddDQ3,
+				                  {
+				                      {"order_id", type text}, {"customer_id", type text}, {"customer_unique_id", type text},
+				                      {"order_status", type text}, {"OrderStatus", type text}, {"StatusGroup", type text},
+				                      {"order_purchase_timestamp", type datetime}, {"order_approved_at", type datetime},
+				                      {"order_delivered_carrier_date", type datetime}, {"order_delivered_customer_date", type datetime},
+				                      {"order_estimated_delivery_date", type datetime},
+				                      {"OrderDate", type date}, {"PurchaseHour", Int64.Type},
+				                      {"CustomerOrderSeq", Int64.Type}, {"CustomerTotalOrders", Int64.Type}
+				                  }
+				              )
+				in
+				    FinalTypes
+
+	annotation PBI_ResultType = Table
+
